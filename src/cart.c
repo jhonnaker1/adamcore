@@ -52,11 +52,15 @@ int cart_load(const char *path, uint8_t out[0x8000])
 {
     FILE *fp = fopen(path, "rb");
     size_t n;
+    int more;
     if (!fp) return -1;
     memset(out, 0xFF, 0x8000);
     n = fread(out, 1, 0x8000, fp);
+    /* Bigger than the window: a bank-switched cartridge, which its first 32K
+     * is not. Refused, as cart_fill() does; it needs adamcore_cart_ops. */
+    more = n == 0x8000 && fgetc(fp) != EOF;
     fclose(fp);
-    if (n == 0) return -1;
+    if (n == 0 || more) return -1;
     if (n < 0x8000)
         cart_mirror(out, n);
     return (int)n;

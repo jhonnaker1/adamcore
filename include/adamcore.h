@@ -44,7 +44,7 @@ typedef struct {
     const char *os7_rom_path; /* 8K ColecoVision OS-7 BIOS (required) */
     const char *eos_rom_path; /* 8K ADAM EOS (required for ADAM mode) */
     const char *wp_rom_path;  /* 32K SmartWriter (required for ADAM mode) */
-    const char *cart_path;    /* optional cartridge image */
+    const char *cart_path;    /* optional cartridge image, up to 32K */
 
     /* In-memory ROM images (exactly the ADAMCORE_*_ROM_SIZE bytes). When a
      * pointer is set it is used and the corresponding path is ignored, so a
