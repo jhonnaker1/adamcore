@@ -432,6 +432,12 @@ void adamcore_destroy(adamcore *c)
     free(c);
 }
 
+void adamcore_set_palette(adamcore *c, int palette)
+{
+    c->cfg.palette = palette;
+    palette_build(palette, c->palette_rgb);
+}
+
 /* ---- frame-loop helpers (shared with debug.c's stepped loop) ------------- */
 
 void machine_apply_pending_reset(adamcore *c)

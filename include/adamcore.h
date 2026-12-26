@@ -176,6 +176,11 @@ int adamcore_run_frame(adamcore *c);
  * run_frame call. w and h receive ADAMCORE_FB_WIDTH/HEIGHT. */
 const uint16_t *adamcore_framebuffer(const adamcore *c, int *w, int *h);
 
+/* Emulation-thread only. Changes cfg.palette (0..3; anything else is 0, as at
+ * create) while the machine runs. The framebuffer has the new colours after
+ * the next run_frame. */
+void adamcore_set_palette(adamcore *c, int palette);
+
 /* Audio-thread safe. Synthesizes up to nsamples mono S16 samples at the
  * configured rate from the timestamped PSG write queue. Returns the number
  * of samples written (always nsamples; synthesizes silence/held tone if the
