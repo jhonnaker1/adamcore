@@ -38,6 +38,8 @@ Hardware documentation:
 
 - Coleco ADAM Technical Reference Manual (Coleco Industries) — AdamNet PCB/DCB
   protocol, memory switcher, I/O map, device numbering
+- Coleco ColecoVision Technical Manual (Coleco Industries) — with the ADAM
+  manual, the wait state on every M1 cycle
 - Zilog Z80 CPU User Manual (UM008011)
 - Sean Young, *The Undocumented Z80 Documented* — undocumented opcodes and flag
   behavior (X/Y flags, MEMPTR)

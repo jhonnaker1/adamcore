@@ -69,6 +69,11 @@ target_include_directories(keyboard_test PRIVATE src)
 target_link_libraries(keyboard_test adamcore)
 add_test(NAME keyboard COMMAND keyboard_test)
 
+add_executable(m1_wait_test tests/z80/m1_wait_test.c)
+target_include_directories(m1_wait_test PRIVATE src)
+target_link_libraries(m1_wait_test adamcore)
+add_test(NAME m1_wait COMMAND m1_wait_test)
+
 add_executable(cart_ops_test tests/machine/cart_ops_test.c)
 target_link_libraries(cart_ops_test adamcore)
 add_test(NAME cart_ops COMMAND cart_ops_test)
@@ -91,10 +96,13 @@ add_test(NAME debug_state COMMAND debug_state_test)
 
 add_executable(psg_test tests/psg/psg_test.c)
 target_link_libraries(psg_test adamcore)
-# Captured from the pre-refactor renderer (psg_test --capture). The split of
-# the shared timeline out of the chip model must not change a single sample
-# for a machine with no Super Game Module.
-target_compile_definitions(psg_test PRIVATE GOLDEN_SUM=0x5c0921643042f3c0ULL)
+# Captured with psg_test --capture. The split of the shared timeline out of
+# the chip model must not change a single sample for a machine with no Super
+# Game Module: that was checked against the pre-refactor renderer's
+# 0x5c0921643042f3c0. The M1 wait state then moved the program's OUTs a few
+# clocks later, which gave today's value; without the wait (z80.m1_wait = 0)
+# the old one still comes out.
+target_compile_definitions(psg_test PRIVATE GOLDEN_SUM=0xe390ed6f33d2b8c1ULL)
 add_test(NAME psg COMMAND psg_test)
 
 add_executable(debug_step_test tests/machine/debug_step_test.c)

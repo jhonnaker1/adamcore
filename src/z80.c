@@ -87,7 +87,13 @@ static uint16_t pop16(z80 *z)
     return (uint16_t)(lo | (rd(z, z->sp++) << 8));
 }
 
-static void r_inc(z80 *z) { z->r = (uint8_t)((z->r & 0x80) | ((z->r + 1) & 0x7F)); }
+/* One M1 cycle: the refresh counter steps, and the machine's wait states on
+ * M1 (m1_wait) are added up for z80_step to charge. */
+static void r_inc(z80 *z)
+{
+    z->r = (uint8_t)((z->r & 0x80) | ((z->r + 1) & 0x7F));
+    z->waits += z->m1_wait;
+}
 
 /* ---- register pair access ------------------------------------------------- */
 
@@ -1072,14 +1078,15 @@ int z80_step(z80 *z)
     int cyc = 0;
 
     if (!tables_ready) init_tables();
+    z->waits = 0;
 
     if (z->nmi_pending) {
-        cyc = accept_nmi(z);
+        cyc = accept_nmi(z) + z->waits;
         z->cycles += (uint64_t)cyc;
         return cyc;
     }
     if (z->irq_line && z->iff1 && !z->ei_pending) {
-        cyc = accept_irq(z);
+        cyc = accept_irq(z) + z->waits;
         z->cycles += (uint64_t)cyc;
         return cyc;
     }
@@ -1087,8 +1094,9 @@ int z80_step(z80 *z)
 
     if (z->halted) {
         r_inc(z);
-        z->cycles += 4;
-        return 4;
+        cyc = 4 + z->waits;
+        z->cycles += (uint64_t)cyc;
+        return cyc;
     }
 
     old_q = z->q;
@@ -1111,6 +1119,7 @@ int z80_step(z80 *z)
     else
         cyc += exec_main(z, op, pfx, old_q);
 
+    cyc += z->waits;
     z->cycles += (uint64_t)cyc;
     return cyc;
 }

@@ -6,7 +6,9 @@
  * The load-bearing claim is that splitting it changed NOTHING for a machine
  * with no SGM. GOLDEN_SUM is a checksum of the rendered output for a fixed
  * program driving the PSG through real OUT instructions, captured from the
- * pre-refactor code. If it still matches, the extraction was exact.
+ * pre-refactor code. If it still matches, the extraction was exact. (It did;
+ * the value was captured again when the M1 wait state moved the OUTs in time.
+ * See CMakeLists.txt.)
  *
  * Also pins the headroom arithmetic that makes a second chip safe to add:
  * four SN channels peak at 4 * 6553 = 26212, comfortably inside S16, so the
@@ -118,7 +120,7 @@ int main(int argc, char **argv)
            peak, (unsigned long long)got);
 
     /* `psg_test --capture` prints the checksum for pasting into GOLDEN_SUM;
-     * that is how the pre-refactor value was obtained. */
+     * that is how the value was obtained. */
     if (argc > 1 && !strcmp(argv[1], "--capture")) {
         printf("GOLDEN_SUM = 0x%016llxULL\n", (unsigned long long)got);
         free(buf);
@@ -127,7 +129,7 @@ int main(int argc, char **argv)
     }
 
 #ifdef GOLDEN_SUM
-    check("SN-only output is bit-identical to the pre-refactor render",
+    check("SN-only output is bit-identical to the captured render",
           got == GOLDEN_SUM);
 #endif
     check("four SN channels stay inside S16 (peak <= 26212)", peak <= 26212);
