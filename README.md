@@ -16,7 +16,8 @@ app; a small Linux CLI runner lives in `cli/` for development and testing.
 - TI TMS9928A VDP (modes 0–3, sprites, 256×212 output incl. borders)
 - TI SN76489 PSG (pull-model resampling to the host audio rate)
 - Opcode Super Game Module: AY-3-8910 and the 24K RAM expansion, mixed on the
-  SN's timeline (ColecoVision only, off unless `cfg.sgm` is set)
+  SN's timeline (off unless `cfg.sgm` is set; an ADAM, which has the memory,
+  gets just the AY)
 - A cartridge-device vtable (`adamcore_cart_ops`) for mappers and for the
   FujiNet cartridge, whose mailbox is decoded out of cartridge reads
 - Coleco ADAM memory switcher and ColecoVision I/O map

@@ -10,7 +10,7 @@
 
 /* Loads a cartridge image (up to 32K) into the 32K window at out[],
  * mirroring smaller images across the window the way partial board
- * decoding does. Returns image size, or -1 on error. */
+ * decoding does. Returns image size, or -1 on error or if it is over 32K. */
 int cart_load(const char *path, uint8_t out[0x8000]);
 
 /* The same, from memory rather than a file. size 0 (or image NULL) clears the

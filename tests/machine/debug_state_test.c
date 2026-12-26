@@ -26,6 +26,8 @@ static int log_n;
 static adamcore *core;
 static int failures;
 static uint8_t os7[ADAMCORE_OS7_ROM_SIZE];
+static uint8_t eos[ADAMCORE_EOS_ROM_SIZE]; /* blank: for an ADAM only */
+static uint8_t wp[ADAMCORE_WP_ROM_SIZE];
 
 static void fail(const char *what, const char *detail)
 {
@@ -39,15 +41,22 @@ static void check(int ok, const char *what, const char *detail)
         fail(what, detail);
 }
 
-static adamcore *make_core(int sgm)
+static adamcore *make_machine(adamcore_machine machine, int sgm)
 {
     adamcore_config cfg;
     memset(&cfg, 0, sizeof cfg);
     cfg.os7_rom_data = os7;
-    cfg.start_machine = ADAMCORE_MACHINE_CV;
+    cfg.eos_rom_data = eos;
+    cfg.wp_rom_data = wp;
+    cfg.start_machine = machine;
     cfg.audio_rate = 44100;
     cfg.sgm = sgm;
     return adamcore_create(&cfg);
+}
+
+static adamcore *make_core(int sgm)
+{
+    return make_machine(ADAMCORE_MACHINE_CV, sgm);
 }
 
 static void hook(void *ud, int kind, uint16_t addr, uint8_t val)
@@ -336,6 +345,22 @@ static void test_sgm(void)
     adamcore_sgm_state(core, &sgm);
     check(sgm.bios_off == 0, "sgm", "BIOS not back after bit 1 set");
     adamcore_destroy(core);
+
+    /* An ADAM takes one too. */
+    core = make_machine(ADAMCORE_MACHINE_ADAM, 1);
+    check(core != NULL, "sgm", "adamcore_create of an ADAM with an SGM");
+    if (core) {
+        adamcore_sgm_state(core, &sgm);
+        check(sgm.configured == 1, "sgm", "an ADAM's SGM is not reported");
+        adamcore_destroy(core);
+    }
+    core = make_machine(ADAMCORE_MACHINE_ADAM, 0);
+    check(core != NULL, "sgm", "adamcore_create of an ADAM");
+    if (core) {
+        adamcore_sgm_state(core, &sgm);
+        check(sgm.configured == 0, "sgm", "a plain ADAM reports an SGM");
+        adamcore_destroy(core);
+    }
     core = plain;
     if (!failures)
         printf("  ok  SGM state\n");

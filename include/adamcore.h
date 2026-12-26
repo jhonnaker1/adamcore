@@ -44,7 +44,7 @@ typedef struct {
     const char *os7_rom_path; /* 8K ColecoVision OS-7 BIOS (required) */
     const char *eos_rom_path; /* 8K ADAM EOS (required for ADAM mode) */
     const char *wp_rom_path;  /* 32K SmartWriter (required for ADAM mode) */
-    const char *cart_path;    /* optional cartridge image */
+    const char *cart_path;    /* optional cartridge image, up to 32K */
 
     /* In-memory ROM images (exactly the ADAMCORE_*_ROM_SIZE bytes). When a
      * pointer is set it is used and the corresponding path is ignored, so a
@@ -66,9 +66,9 @@ typedef struct {
     int reverse_keypad;   /* 0/1 */
 
     /* Opcode Super Game Module: an AY-3-8910 on ports $50-$52 and a 24K RAM
-     * expansion the cartridge enables through port $53. ColecoVision only;
-     * ignored for ADAM, which has that memory of its own. Absent (0) the
-     * machine is a stock console: $2000-$5FFF open bus, $6000-$7FFF the real
+     * expansion the cartridge enables through port $53. An ADAM has that
+     * memory of its own, so there it adds only the AY. Absent (0) a
+     * ColecoVision is a stock console: $2000-$5FFF open bus, $6000-$7FFF the real
      * 1K mirrored, and $50-$53 undecoded. */
     int sgm;
     int audio_rate;       /* host sample rate, e.g. 44100 */
@@ -156,7 +156,9 @@ void adamcore_set_block_ops(adamcore *c, const adamcore_block_ops *ops,
                             void *ud);
 
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
- * Returns NULL on failure (missing/short ROM, socket error). */
+ * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
+ * listener that can't be opened (its port is taken, say) is not one: the
+ * machine runs without FujiNet, and adamcore_boip_connected() stays 0. */
 adamcore *adamcore_create(const adamcore_config *cfg);
 void      adamcore_destroy(adamcore *c);
 
