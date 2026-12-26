@@ -31,8 +31,8 @@ typedef struct adamnet {
      * each one's head is on (see block_read_busy() in boip.c). */
     const adamcore_block_ops *blk_ops;
     void *blk_ud;
-    uint8_t blk_staged[16];
-    uint32_t blk_block[16];
+    uint8_t blk_staged[ADAMCORE_BLOCK_TAPE2 + 1]; /* by device number */
+    uint32_t blk_block[ADAMCORE_BLOCK_TAPE2 + 1];
 } adamnet;
 
 void adamnet_init(adamnet *an, struct adamcore *mc);

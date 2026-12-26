@@ -124,11 +124,27 @@ static int host_block_node(adamnet *an, uint8_t dev)
            an->blk_ops->status(an->blk_ud, dev) != ADAMCORE_BLOCK_NO_DRIVE;
 }
 
-static void block_status_code(adamnet *an, uint16_t d, int code)
+/* The drive a DCB names. Two data pack drives share node 8: the DCB's
+ * secondary device ID (+9) says which, and the second is device 18H (TRM ch. 3
+ * and the DDP_MANAGER listing in ch. 5). A disk node has one drive. */
+static uint8_t block_drive(const uint8_t *m, uint16_t d, uint8_t dev)
+{
+    return (dev == 8 && (m[(uint16_t)(d + 9)] & 0x0F))
+               ? ADAMCORE_BLOCK_TAPE2 : dev;
+}
+
+/* The node's status byte after `drive` gave `code`: the first drive's code in
+ * the low nibble, the second's in the high one, where EOS looks for it. A disk
+ * node has its one drive's in both, as FujiNet does. */
+static void block_status_code(adamnet *an, uint16_t d, uint8_t drive, int code)
 {
     uint8_t *m = ram(an);
-    /* As FujiNet's: the code in both nibbles, which EOS selects per unit. */
-    m[(uint16_t)(d + 20)] = (uint8_t)((code & 0x0F) | ((code & 0x0F) << 4));
+    int lo = code, hi = code;
+    if (drive == 8)
+        hi = an->blk_ops->status(an->blk_ud, ADAMCORE_BLOCK_TAPE2);
+    else if (drive == ADAMCORE_BLOCK_TAPE2)
+        lo = an->blk_ops->status(an->blk_ud, 8);
+    m[(uint16_t)(d + 20)] = (uint8_t)((lo & 0x0F) | ((hi & 0x0F) << 4));
 }
 
 /* The transfer's length: the DCB's, or a block when it gives none. */
@@ -148,19 +164,22 @@ static void block_dispatch(adamnet *an, uint16_t d, uint8_t cmd, uint8_t dev)
                    ((uint32_t)m[(uint16_t)(d + 8)] << 24);
     uint16_t addr = (uint16_t)(m[(uint16_t)(d + 1)] | (m[(uint16_t)(d + 2)] << 8));
     uint16_t len, i;
+    uint8_t node = dev;
     int code;
 
+    dev = block_drive(m, d, node); /* from here, the drive's device number */
     switch (cmd) {
     case CMD_STATUS:
         code = an->blk_ops->status(an->blk_ud, dev);
         m[(uint16_t)(d + 17)] = (uint8_t)(ADAMCORE_BLOCK_SIZE & 0xFF);
         m[(uint16_t)(d + 18)] = (uint8_t)(ADAMCORE_BLOCK_SIZE >> 8);
         m[(uint16_t)(d + 19)] = 1; /* a block device */
-        block_status_code(an, d, code);
+        block_status_code(an, d, dev, code);
         m[(uint16_t)(d + 0)] = ST_OK;
         break;
-    case CMD_SOFT_RESET:
-        an->blk_staged[dev] = 0;
+    case CMD_SOFT_RESET: /* the node's, so both drives' */
+        an->blk_staged[node] = 0;
+        if (node == 8) an->blk_staged[ADAMCORE_BLOCK_TAPE2] = 0;
         m[(uint16_t)(d + 0)] = ST_OK;
         break;
     case CMD_READ:
@@ -173,7 +192,7 @@ static void block_dispatch(adamnet *an, uint16_t d, uint8_t cmd, uint8_t dev)
             break;
         }
         code = an->blk_ops->read(an->blk_ud, dev, blk, buf);
-        block_status_code(an, d, code);
+        block_status_code(an, d, dev, code);
         if (code != ADAMCORE_BLOCK_OK) {
             m[(uint16_t)(d + 0)] = ST_TIMEOUT;
             break;
@@ -192,7 +211,7 @@ static void block_dispatch(adamnet *an, uint16_t d, uint8_t cmd, uint8_t dev)
         for (i = 0; i < len; i++)
             buf[i] = m[(uint16_t)(addr + i)];
         code = an->blk_ops->write(an->blk_ud, dev, blk, buf);
-        block_status_code(an, d, code);
+        block_status_code(an, d, dev, code);
         m[(uint16_t)(d + 0)] = code == ADAMCORE_BLOCK_OK ? ST_OK : ST_TIMEOUT;
         break;
     default:

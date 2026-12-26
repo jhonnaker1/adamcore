@@ -27,7 +27,7 @@ app; a small Linux CLI runner lives in `cli/` for development and testing.
   a host can watch the wire both ways with `adamcore_set_boip_trace`
 
 - Host-served block devices (`adamcore_set_block_ops`): the host can serve
-  AdamNet's disk drives (nodes 4-7) and data pack drive (node 8) from its
+  AdamNet's disk drives (nodes 4-7) and data pack drives (node 8) from its
   own images; a node the host declines still goes to FujiNet over BoIP
 
 Out of scope (v1): printer, IDE, snapshots. Storage is served by the host
