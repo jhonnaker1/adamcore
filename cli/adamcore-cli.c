@@ -18,6 +18,26 @@
 #include "adamcore.h"
 #include "../src/machine.h"
 
+/* Sleeps until `when` on the monotonic clock. macOS has no
+ * clock_nanosleep(), so there it sleeps for what is left. */
+static void sleep_until(const struct timespec *when)
+{
+#ifdef __APPLE__
+    struct timespec now, left;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    left.tv_sec = when->tv_sec - now.tv_sec;
+    left.tv_nsec = when->tv_nsec - now.tv_nsec;
+    if (left.tv_nsec < 0) {
+        left.tv_nsec += 1000000000L;
+        left.tv_sec--;
+    }
+    if (left.tv_sec >= 0)
+        nanosleep(&left, NULL);
+#else
+    clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, when, NULL);
+#endif
+}
+
 static uint16_t g_watch_base;
 static struct adamcore *g_wc;
 static uint8_t (*g_orig_rd)(void *, uint16_t);
@@ -171,7 +191,7 @@ int main(int argc, char **argv)
                     next.tv_nsec -= 1000000000;
                     next.tv_sec++;
                 }
-                clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
+                sleep_until(&next);
             }
             if (f == reset_at)
                 adamcore_request_reset(c, reset_mode);
