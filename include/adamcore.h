@@ -156,7 +156,9 @@ void adamcore_set_block_ops(adamcore *c, const adamcore_block_ops *ops,
                             void *ud);
 
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
- * Returns NULL on failure (missing/short ROM, socket error). */
+ * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
+ * listener that can't be opened (its port is taken, say) is not one: the
+ * machine runs without FujiNet, and adamcore_boip_connected() stays 0. */
 adamcore *adamcore_create(const adamcore_config *cfg);
 void      adamcore_destroy(adamcore *c);
 
