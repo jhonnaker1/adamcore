@@ -29,9 +29,18 @@ static uint8_t image[BLOCKS][ADAMCORE_BLOCK_SIZE];
 static int reads, writes;
 static int failures;
 
+/* The data pack drives: node 8, and with tape2 set device 18H. */
+static int tape2, tape_reads[2], tape_writes[2];
+
+static int tape(int node)
+{
+    return node == 8 ? 0 : node == ADAMCORE_BLOCK_TAPE2 && tape2 ? 1 : -1;
+}
+
 static int op_status(void *ud, int node)
 {
     (void)ud;
+    if (tape(node) >= 0) return ADAMCORE_BLOCK_OK;
     if (node == 4) return ADAMCORE_BLOCK_OK;
     if (node == 5) return ADAMCORE_BLOCK_NO_MEDIA;
     return ADAMCORE_BLOCK_NO_DRIVE;
@@ -40,6 +49,12 @@ static int op_status(void *ud, int node)
 static int op_read(void *ud, int node, uint32_t block, uint8_t *buf)
 {
     (void)ud;
+    if (tape(node) >= 0) {
+        memset(buf, 0xB1 + tape(node), ADAMCORE_BLOCK_SIZE);
+        tape_reads[tape(node)]++;
+        return ADAMCORE_BLOCK_OK;
+    }
+    if (node == ADAMCORE_BLOCK_TAPE2) return ADAMCORE_BLOCK_NO_DRIVE;
     if (node != 4) return ADAMCORE_BLOCK_NO_MEDIA;
     if (block >= BLOCKS) return ADAMCORE_BLOCK_NO_BLOCK;
     memcpy(buf, image[block], ADAMCORE_BLOCK_SIZE);
@@ -50,6 +65,11 @@ static int op_read(void *ud, int node, uint32_t block, uint8_t *buf)
 static int op_write(void *ud, int node, uint32_t block, const uint8_t *buf)
 {
     (void)ud;
+    if (tape(node) >= 0) {
+        tape_writes[tape(node)]++;
+        return ADAMCORE_BLOCK_OK;
+    }
+    if (node == ADAMCORE_BLOCK_TAPE2) return ADAMCORE_BLOCK_NO_DRIVE;
     if (node != 4) return ADAMCORE_BLOCK_NO_MEDIA;
     if (block >= BLOCKS) return ADAMCORE_BLOCK_NO_BLOCK;
     memcpy(image[block], buf, ADAMCORE_BLOCK_SIZE);
@@ -80,6 +100,13 @@ static void post_dcb(uint8_t dev, uint8_t cmd, uint16_t buf, uint16_t len,
     m[dcb0 + 8] = (uint8_t)(blk >> 24);
     m[dcb0 + 16] = dev;
     m[dcb0 + 0] = cmd;
+}
+
+static void post_tape2(uint8_t cmd, uint16_t buf, uint32_t blk)
+{
+    post_dcb(8, 0, buf, 1024, blk);
+    C->ram[dcb0 + 9] = 1;
+    C->ram[dcb0] = cmd;
 }
 
 /* The host's devices answer inside the scan, so a frame is plenty. */
@@ -174,6 +201,45 @@ int main(void)
               st == 0x80 && m[0x0000] == image[1][0x100]);
         memcpy(&m[0], keep, sizeof keep);
     }
+
+    /* Two data pack drives on node 8: the DCB's +9 says which. */
+    post_dcb(8, 1, 0, 0, 0);
+    st = run_dcb();
+    check("node 8 with one drive: the second is code 4",
+          st == 0x80 && m[dcb0 + 20] == 0x40);
+    post_tape2(4, 0x4000, 1);
+    run_dcb();
+    post_tape2(4, 0x4000, 1);
+    m[0x4000] = 0x55;
+    st = run_dcb();
+    check("  READ of the missing second drive fails", st == 0x9B);
+    check("  and doesn't return the first's data",
+          m[0x4000] == 0x55 && tape_reads[0] == 0);
+    post_tape2(3, 0x4400, 1);
+    st = run_dcb();
+    check("  WRITE to it fails, the first untouched",
+          st == 0x9B && tape_writes[0] == 0);
+
+    tape2 = 1;
+    post_dcb(8, 1, 0, 0, 0);
+    st = run_dcb();
+    check("node 8 with two drives: both ready",
+          st == 0x80 && m[dcb0 + 20] == 0x00);
+    post_dcb(8, 4, 0x4000, 1024, 1);
+    run_dcb();
+    post_tape2(4, 0x4000, 1);
+    st = run_dcb();
+    check("  each drive has its own head", st == 0x9B);
+    post_tape2(4, 0x4000, 1);
+    st = run_dcb();
+    check("  READ of the second", st == 0x80 && m[0x4000] == 0xB2);
+    post_dcb(8, 4, 0x4000, 1024, 1);
+    st = run_dcb();
+    check("  READ of the first", st == 0x80 && m[0x4000] == 0xB1);
+    post_tape2(3, 0x4400, 1);
+    st = run_dcb();
+    check("  WRITE to the second only",
+          st == 0x80 && tape_writes[1] == 1 && tape_writes[0] == 0);
 
     /* Uninstalled: back to no devices */
     adamcore_set_block_ops(C, NULL, NULL);

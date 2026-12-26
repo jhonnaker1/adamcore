@@ -137,7 +137,13 @@ int adamcore_cart_insert(adamcore *c, const uint8_t *image, uint32_t size);
  * from the DCB's NODE_TYPE byte. status() returning ADAMCORE_BLOCK_NO_DRIVE
  * means the host has no drive at that node: it is left to BoIP, or answers
  * nothing, as an empty address does. Called on the emulation thread, inside
- * the frame. */
+ * the frame.
+ *
+ * Node 8 can have a second data pack drive. Calls for it have `node` set to
+ * its device number, ADAMCORE_BLOCK_TAPE2; a host with one data pack drive
+ * returns ADAMCORE_BLOCK_NO_DRIVE for it, as for any node it doesn't know.
+ * It is only asked for while the host serves the first (node 8). */
+#define ADAMCORE_BLOCK_TAPE2     0x18
 #define ADAMCORE_BLOCK_SIZE      1024
 #define ADAMCORE_BLOCK_OK        0
 #define ADAMCORE_BLOCK_BAD_BLOCK 1 /* the block can't be read (checksum) */
