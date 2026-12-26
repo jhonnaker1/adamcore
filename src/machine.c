@@ -403,6 +403,9 @@ adamcore *adamcore_create(const adamcore_config *cfg)
     c->cpu.mem_write = mem_write;
     c->cpu.io_read = io_read;
     c->cpu.io_write = io_write;
+    /* Both machines hold /WAIT for one clock in every M1 cycle: ADAM
+     * Technical Reference Manual p. 26, ColecoVision Technical Manual VII-8. */
+    c->cpu.m1_wait = 1;
 
     palette_build(cfg->palette, c->palette_rgb);
     psg_reset(&c->snd, ADAM_CPU_CLOCK,

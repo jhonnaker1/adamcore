@@ -42,6 +42,11 @@ typedef struct z80 {
     uint8_t irq_vector; /* data bus byte during interrupt acknowledge */
     uint8_t nmi_pending;
 
+    /* Wait states the machine adds to every M1 cycle (opcode and prefix
+     * fetches, interrupt acknowledge, HALT's NOPs). 0 is a bare Z80. */
+    uint8_t m1_wait;
+    int waits;       /* this step's, so far */
+
     uint64_t cycles;
 
     void *ud;
