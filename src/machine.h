@@ -43,7 +43,8 @@ struct adamcore {
 
     uint8_t cv;       /* created as a ColecoVision (cfg.start_machine) */
 
-    /* Super Game Module, meaningful only when cv && cfg.sgm. Both clear at
+    /* Super Game Module, meaningful only when cfg.sgm; the two memory
+     * switches only when cv as well (an ADAM has its own). Both clear at
      * power-on and on a console reset: the SGM hangs off the expansion
      * connector, which unlike the cartridge edge does carry /RESET. */
     uint8_t sgm_ram_en;   /* port $53 bit 0: 24K RAM over $2000-$7FFF */

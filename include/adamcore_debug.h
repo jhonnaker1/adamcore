@@ -182,7 +182,9 @@ void adamcore_cpu_aux(const adamcore *c, adamcore_cpu_aux_state *out);
 #define ADAMCORE_AY_REGS 16
 
 typedef struct {
-    uint8_t configured; /* ColecoVision with an SGM fitted; else all zero */
+    uint8_t configured; /* an SGM is fitted; else all zero */
+    /* ram_en and bios_off map memory on a ColecoVision only: on an ADAM the
+     * map at $7F does that, and an SGM adds just its AY. */
     uint8_t ram_en;     /* port $53 bit 0: 24K RAM over $2000-$7FFF */
     uint8_t bios_off;   /* port $7F bit 1 clear: RAM over the BIOS */
     uint8_t ay_addr;    /* port $50: latched AY register */

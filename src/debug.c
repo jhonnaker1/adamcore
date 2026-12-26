@@ -342,7 +342,7 @@ void adamcore_cpu_aux(const adamcore *c, adamcore_cpu_aux_state *out)
 void adamcore_sgm_state(const adamcore *c, adamcore_sgm_info *out)
 {
     memset(out, 0, sizeof *out);
-    out->configured = c->cv && c->cfg.sgm;
+    out->configured = c->cfg.sgm != 0;
     out->ram_en = c->sgm_ram_en;
     out->bios_off = c->sgm_bios_off;
     out->ay_addr = c->ay_addr;

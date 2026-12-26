@@ -66,9 +66,9 @@ typedef struct {
     int reverse_keypad;   /* 0/1 */
 
     /* Opcode Super Game Module: an AY-3-8910 on ports $50-$52 and a 24K RAM
-     * expansion the cartridge enables through port $53. ColecoVision only;
-     * ignored for ADAM, which has that memory of its own. Absent (0) the
-     * machine is a stock console: $2000-$5FFF open bus, $6000-$7FFF the real
+     * expansion the cartridge enables through port $53. An ADAM has that
+     * memory of its own, so there it adds only the AY. Absent (0) a
+     * ColecoVision is a stock console: $2000-$5FFF open bus, $6000-$7FFF the real
      * 1K mirrored, and $50-$53 undecoded. */
     int sgm;
     int audio_rate;       /* host sample rate, e.g. 44100 */
