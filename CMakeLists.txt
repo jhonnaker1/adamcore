@@ -89,6 +89,10 @@ add_executable(debug_state_test tests/machine/debug_state_test.c)
 target_link_libraries(debug_state_test adamcore)
 add_test(NAME debug_state COMMAND debug_state_test)
 
+add_executable(palette_test tests/machine/palette_test.c)
+target_link_libraries(palette_test adamcore)
+add_test(NAME palette COMMAND palette_test)
+
 add_executable(psg_test tests/psg/psg_test.c)
 target_link_libraries(psg_test adamcore)
 # Captured from the pre-refactor renderer (psg_test --capture). The split of
