@@ -37,7 +37,8 @@ blueMSX, ColEm or any other -- was opened or consulted.
 Hardware documentation:
 
 - Coleco ADAM Technical Reference Manual (Coleco Industries) — AdamNet PCB/DCB
-  protocol, memory switcher, I/O map, device numbering
+  protocol, memory switcher, I/O map, device numbering, the printer's buffer
+  and control codes
 - Coleco ColecoVision Technical Manual (Coleco Industries) — with the ADAM
   manual, the wait state on every M1 cycle
 - Zilog Z80 CPU User Manual (UM008011)

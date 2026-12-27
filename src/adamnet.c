@@ -20,7 +20,8 @@
  *    place only in intrinsic RAM").
  *
  * Device routing: keyboard (0x01) is served locally from the host key
- * queue; every other device is forwarded over BoIP to FujiNet when the
+ * queue; the printer (0x02) and the drives (0x04-0x08) by the host, if it has
+ * set them; every other device is forwarded over BoIP to FujiNet when the
  * link is up (M-D), else completed with the timeout status.
  */
 
@@ -114,6 +115,54 @@ static void keyboard_dispatch(adamnet *an, uint16_t d, uint8_t cmd)
     default:
         break;
     }
+}
+
+/* ---- printer on the host (2) ----------------------------------------------- */
+
+/* A character device whose messages are at most its buffer's 16 characters
+ * (TRM ch. 2, the printer board). A longer write goes to the host in pieces. */
+static void printer_dispatch(adamnet *an, uint16_t d, uint8_t cmd)
+{
+    uint8_t *m = ram(an);
+    uint8_t buf[ADAMCORE_PRINTER_MAX];
+    uint16_t addr, len, i;
+    int n = 0;
+
+    switch (cmd) {
+    case CMD_STATUS:
+        m[(uint16_t)(d + 17)] = ADAMCORE_PRINTER_MAX;
+        m[(uint16_t)(d + 18)] = 0;
+        m[(uint16_t)(d + 19)] = 0; /* character device */
+        m[(uint16_t)(d + 20)] = 0;
+        m[(uint16_t)(d + 0)] = ST_OK;
+        break;
+    case CMD_SOFT_RESET:
+        m[(uint16_t)(d + 0)] = ST_OK;
+        break;
+    case CMD_WRITE:
+        addr = (uint16_t)(m[(uint16_t)(d + 1)] | (m[(uint16_t)(d + 2)] << 8));
+        len = (uint16_t)(m[(uint16_t)(d + 3)] | (m[(uint16_t)(d + 4)] << 8));
+        for (i = 0; i < len; i++) {
+            buf[n++] = m[(uint16_t)(addr + i)];
+            if (n == ADAMCORE_PRINTER_MAX || i == len - 1) {
+                an->prn(an->prn_ud, buf, n);
+                n = 0;
+            }
+        }
+        m[(uint16_t)(d + 0)] = ST_OK;
+        break;
+    case CMD_READ: /* it has nothing to say */
+        m[(uint16_t)(d + 0)] = ST_NAK;
+        break;
+    default:
+        break;
+    }
+}
+
+void adamcore_set_printer(adamcore *c, adamcore_printer_fn fn, void *ud)
+{
+    c->an.prn = fn;
+    c->an.prn_ud = ud;
 }
 
 /* ---- block devices on the host (4-8) -------------------------------------- */
@@ -347,6 +396,8 @@ void adamnet_scan(adamnet *an)
 
         if (dev == 0x01) {
             keyboard_dispatch(an, d, dcmd);
+        } else if (dev == 0x02 && an->prn) {
+            printer_dispatch(an, d, dcmd);
         } else if (host_block_node(an, dev)) {
             block_dispatch(an, d, dcmd, dev);
         } else if (an->link && boip_connected(an->link)) {

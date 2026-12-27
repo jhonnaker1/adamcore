@@ -69,6 +69,11 @@ target_include_directories(keyboard_test PRIVATE src)
 target_link_libraries(keyboard_test adamcore)
 add_test(NAME keyboard COMMAND keyboard_test)
 
+add_executable(printer_test tests/adamnet/printer_test.c)
+target_include_directories(printer_test PRIVATE src)
+target_link_libraries(printer_test adamcore)
+add_test(NAME printer COMMAND printer_test)
+
 add_executable(m1_wait_test tests/z80/m1_wait_test.c)
 target_include_directories(m1_wait_test PRIVATE src)
 target_link_libraries(m1_wait_test adamcore)
