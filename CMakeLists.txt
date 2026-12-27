@@ -98,6 +98,11 @@ add_executable(palette_test tests/machine/palette_test.c)
 target_link_libraries(palette_test adamcore)
 add_test(NAME palette COMMAND palette_test)
 
+add_executable(spinner_test tests/machine/spinner_test.c)
+target_include_directories(spinner_test PRIVATE src)
+target_link_libraries(spinner_test adamcore)
+add_test(NAME spinner COMMAND spinner_test)
+
 add_executable(psg_test tests/psg/psg_test.c)
 target_link_libraries(psg_test adamcore)
 # Captured with psg_test --capture. The split of the shared timeline out of

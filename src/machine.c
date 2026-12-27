@@ -160,6 +160,80 @@ static const uint8_t keypad_code[16] = {
     0x01, 0x0B, 0x09, 0x06, 0x0F, 0x0F, 0x0F, 0x0F
 };
 
+/* A spinner gives the port two square waves a quarter turn apart
+ * (ColecoVision Technical Manual III-6). One interrupts the Z80, once per
+ * step with a very short pulse (VII-10, U7:8), and the other says which way.
+ * On the port they are D4 and D5, whichever strobe is on, as OS7's
+ * UPDATE_SPINNER ($1F88) reads them: D4 low is this port's step, D5 low
+ * counts it down and high up.
+ *
+ * Here the interrupt is held until the Z80 takes it, and D4 is low from then
+ * until the port is read, so that a step is counted once: however long the
+ * game had interrupts off, and if it comes while the game is busy with the
+ * other port's. A step nobody takes is over when the next one comes, or after
+ * two frames. */
+static void spin_irq(adamcore *c)
+{
+    z80_set_irq(&c->cpu, (c->spin[0].low && !c->spin[0].taken) ||
+                         (c->spin[1].low && !c->spin[1].taken), 0xFF);
+}
+
+static void spin_irq_ack(void *ud)
+{
+    adamcore *c = ud;
+    c->spin[0].taken = c->spin[0].low;
+    c->spin[1].taken = c->spin[1].low;
+    spin_irq(c);
+}
+
+static void spin_step(adamcore *c, int port)
+{
+    c->spin[port].low = 1;
+    c->spin[port].taken = 0;
+    c->spin[port].age = 0;
+    spin_irq(c);
+}
+
+/* After each line: the steps due by then, evenly over the frame. */
+static void spin_line(adamcore *c, int line)
+{
+    int p;
+    for (p = 0; p < 2; p++) {
+        int n = c->spin[p].todo;
+        if (n && (line + 1) * n / ADAM_FRAME_LINES != line * n / ADAM_FRAME_LINES)
+            spin_step(c, p);
+    }
+}
+
+/* After each frame: takes over what the host turned meanwhile. */
+static void spin_frame(adamcore *c)
+{
+    int p;
+    for (p = 0; p < 2; p++) {
+        uint32_t turned = c->spin[p].turned;
+        int32_t n = (int32_t)(turned - c->spin[p].seen);
+        c->spin[p].seen = turned;
+        if (c->spin[p].low && ++c->spin[p].age >= 2) {
+            c->spin[p].low = 0;
+            spin_irq(c);
+        }
+        if (n) c->spin[p].up = n > 0;
+        if (n < -ADAMCORE_SPINNER_MAX) n = -ADAMCORE_SPINNER_MAX;
+        if (n > ADAMCORE_SPINNER_MAX) n = ADAMCORE_SPINNER_MAX;
+        c->spin[p].todo = n < 0 ? -n : n;
+    }
+}
+
+static uint8_t spin_read(adamcore *c, int port, uint8_t v)
+{
+    if (c->spin[port].low && c->spin[port].taken) {
+        v &= (uint8_t)~0x10;
+        if (!c->spin[port].up) v &= (uint8_t)~0x20;
+        c->spin[port].low = 0;
+    }
+    return v;
+}
+
 static uint8_t controller_read(adamcore *c, int portno)
 {
     uint16_t s = c->joy[portno & 1];
@@ -226,7 +300,7 @@ static uint8_t io_read(void *ud, uint16_t port)
             return v;
         }
         return tms_read_data(&c->vdp);
-    case 0xE0: return controller_read(c, (p >> 1) & 1);
+    case 0xE0: return spin_read(c, (p >> 1) & 1, controller_read(c, (p >> 1) & 1));
     default: return 0xFF;
     }
 }
@@ -311,6 +385,7 @@ static void machine_reset(adamcore *c, int mode)
     tms_reset(&c->vdp);
     c->net_ctrl = 0;
     c->joy_mode = 1;
+    c->spin[0].low = c->spin[1].low = 0; /* z80_reset dropped the interrupt */
     /* The Super Game Module sits on the expansion connector, which carries
      * /RESET -- so unlike the cartridge, it does see a console reset. Its RAM
      * comes back disabled and the BIOS comes back mapped. */
@@ -403,6 +478,7 @@ adamcore *adamcore_create(const adamcore_config *cfg)
     c->cpu.mem_write = mem_write;
     c->cpu.io_read = io_read;
     c->cpu.io_write = io_write;
+    c->cpu.irq_ack = spin_irq_ack;
     /* Both machines hold /WAIT for one clock in every M1 cycle: ADAM
      * Technical Reference Manual p. 26, ColecoVision Technical Manual VII-8. */
     c->cpu.m1_wait = 1;
@@ -483,6 +559,7 @@ void machine_line_end(adamcore *c, int line)
             row[x] = c->palette_rgb[c->vdp.line[x]];
     }
     adamnet_scan(&c->an);
+    spin_line(c, line);
 }
 
 int machine_frame_tail(adamcore *c)
@@ -490,6 +567,7 @@ int machine_frame_tail(adamcore *c)
     uint8_t bd;
 
     c->frame_count++;
+    spin_frame(c);
     psg_publish(&c->snd, c->cpu.cycles);
 
     /* borders */
@@ -597,6 +675,12 @@ void adamcore_set_joystick(adamcore *c, int port, uint16_t state)
 {
     if (port >= 0 && port < 2)
         c->joy[port] = state;
+}
+
+void adamcore_turn_spinner(adamcore *c, int port, int steps)
+{
+    if (port >= 0 && port < 2)
+        c->spin[port].turned += (uint32_t)steps;
 }
 
 void adamcore_request_reset(adamcore *c, int mode)

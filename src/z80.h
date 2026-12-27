@@ -54,6 +54,7 @@ typedef struct z80 {
     void (*mem_write)(void *ud, uint16_t addr, uint8_t data);
     uint8_t (*io_read)(void *ud, uint16_t port);
     void (*io_write)(void *ud, uint16_t port, uint8_t data);
+    void (*irq_ack)(void *ud); /* a maskable interrupt was taken; may be NULL */
 } z80;
 
 void z80_reset(z80 *z);
