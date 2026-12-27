@@ -23,6 +23,7 @@
 #define COUNT2 0x7001
 #define IRQS   0x7002
 #define LAST   0x7003 /* the main loop's last read of port $FC */
+#define STEP   0x7004 /* the interrupt's last read with a step in it */
 
 static int failures;
 
@@ -45,6 +46,7 @@ static const uint8_t handler[] = {      /* $6200 */
 };
 static const uint8_t count[] = {        /* $6300 */
     0xCB, 0x67, 0xC0,                   /* BIT 4,A; RET NZ           */
+    0x32, 0x04, 0x70,                   /* LD (STEP),A               */
     0xCB, 0x6F, 0x20, 0x02,             /* BIT 5,A; JR NZ,+2         */
     0x35, 0xC9, 0x34, 0xC9              /* DEC (HL); RET; INC (HL); RET */
 };
@@ -120,10 +122,16 @@ int main(void)
         frames(c, 5);
         check("  no turn, no interrupt", counted(c, 0, 0) && c->ram[IRQS] == 0);
         check("  D4 and D5 read 1", i == 1 || (c->ram[LAST] & 0x30) == 0x30);
+        check("  the port reads $7F at rest", i == 1 || c->ram[LAST] == 0x7F);
+        adamcore_set_joystick(c, 0, 0xBFFF);
+        frames(c, 2);
+        check("  and $3F with the left button", i == 1 || c->ram[LAST] == 0x3F);
+        adamcore_set_joystick(c, 0, 0xFFFF);
 
         adamcore_turn_spinner(c, 0, 1);
         frames(c, 3);
         check("  one step up on port 1", counted(c, 1, 0));
+        check("  D7 is high in it", (c->ram[STEP] & 0xB0) == 0xA0);
         adamcore_turn_spinner(c, 0, -3);
         frames(c, 3);
         check("  three down", counted(c, -2, 0));

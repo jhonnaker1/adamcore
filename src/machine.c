@@ -165,7 +165,9 @@ static const uint8_t keypad_code[16] = {
  * step with a very short pulse (VII-10, U7:8), and the other says which way.
  * On the port they are D4 and D5, whichever strobe is on, as OS7's
  * UPDATE_SPINNER ($1F88) reads them: D4 low is this port's step, D5 low
- * counts it down and high up.
+ * counts it down and high up. D7 is not the controller's either: it is the
+ * gate that makes the step's pulse (U24 on the game board's schematic), low at
+ * rest and high while D4 is low.
  *
  * Here the interrupt is held until the Z80 takes it, and D4 is low from then
  * until the port is read, so that a step is counted once: however long the
@@ -227,7 +229,7 @@ static void spin_frame(adamcore *c)
 static uint8_t spin_read(adamcore *c, int port, uint8_t v)
 {
     if (c->spin[port].low && c->spin[port].taken) {
-        v &= (uint8_t)~0x10;
+        v = (uint8_t)((v & ~0x10) | 0x80);
         if (!c->spin[port].up) v &= (uint8_t)~0x20;
         c->spin[port].low = 0;
     }
@@ -247,9 +249,9 @@ static uint8_t controller_read(adamcore *c, int portno)
     }
 
     if (c->joy_mode) /* joystick strobe: directions + left fire */
-        return (uint8_t)(0xB0 | (hi & 0x4F));
+        return (uint8_t)(0x30 | (hi & 0x4F));
     /* keypad strobe: encoded keypad + right fire */
-    return (uint8_t)(0xB0 | (lo & 0x40) | keypad_code[lo & 0x0F]);
+    return (uint8_t)(0x30 | (lo & 0x40) | keypad_code[lo & 0x0F]);
 }
 
 /* ---- I/O ------------------------------------------------------------------ */
