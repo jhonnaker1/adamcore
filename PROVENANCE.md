@@ -39,7 +39,10 @@ Hardware documentation:
 - Coleco ADAM Technical Reference Manual (Coleco Industries) — AdamNet PCB/DCB
   protocol, memory switcher, I/O map, device numbering
 - Coleco ColecoVision Technical Manual (Coleco Industries) — with the ADAM
-  manual, the wait state on every M1 cycle
+  manual, the wait state on every M1 cycle; the spinner interface (III-6, and
+  the scope pictures on VII-10 and VII-11)
+- Coleco's schematic of the ADAM's game board ("Schematic Delta Game", revision
+  D4) — the controller ports' D7
 - Zilog Z80 CPU User Manual (UM008011)
 - Sean Young, *The Undocumented Z80 Documented* — undocumented opcodes and flag
   behavior (X/Y flags, MEMPTR)
@@ -108,6 +111,11 @@ Interoperability analysis of shipped firmware (not emulator source):
   DCB ADDRESS CODE field, and EOS's completion/retry status handling.
   This is behavioral analysis of the software adamcore must run — no
   emulator source was involved.
+- The ColecoVision OS7 ROM's UPDATE_SPINNER ($1F88) was disassembled the same
+  way, for the two controller port bits it reads a spinner's step and
+  direction from.
+- Coleco's ADAM checkout cartridge (1982) was disassembled for how it reads the
+  hand controllers: it compares the whole byte with $7F and $3F.
 
 Contributed from BMAdam (https://github.com/jhonnaker1/bmadam), and NOT
 clean-room -- recorded here so it can be judged, or dropped:

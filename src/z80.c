@@ -1018,6 +1018,7 @@ static int accept_irq(z80 *z)
     z->halted = 0;
     r_inc(z);
     z->iff1 = z->iff2 = 0;
+    if (z->irq_ack) z->irq_ack(z->ud);
     push16(z, z->pc);
     switch (z->im) {
     case 2: {

@@ -192,6 +192,17 @@ void adamcore_inject_key(adamcore *c, uint8_t adam_char);
 void adamcore_set_joystick(adamcore *c, int port, uint16_t state);
 void adamcore_request_reset(adamcore *c, int mode); /* 0 = ADAM, 1 = CV */
 
+/* Any-thread safe (one thread per port). Turns the spinner on a controller
+ * port (0 or 1): the speed roller of a Super Action Controller, the steering
+ * wheel, or one direction of the roller controller. `steps` is how far it has
+ * turned since the last call, either way: a positive step is one that OS7's
+ * UPDATE_SPINNER counts up. Each step interrupts the Z80, as on the console,
+ * so only turn a spinner for a game that uses one. The steps are spread over
+ * the next frame, ADAMCORE_SPINNER_MAX of them at most; a faster turn loses
+ * the rest. */
+#define ADAMCORE_SPINNER_MAX 12
+void adamcore_turn_spinner(adamcore *c, int port, int steps);
+
 /* ---- BoIP wire trace -------------------------------------------------------
  * Every byte that crosses the AdamNet-over-IP link, for a host's protocol
  * view. dir 1 is master -> FujiNet: one whole packet per call, made only

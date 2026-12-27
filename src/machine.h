@@ -67,6 +67,17 @@ struct adamcore {
     volatile uint32_t keyq_w, keyq_r;
     uint8_t joy_mode; /* strobe state: 0 keypad, 1 joystick */
 
+    /* The controller ports' spinners (see spin_step in machine.c). */
+    struct {
+        volatile uint32_t turned; /* all its steps so far; the host's */
+        uint32_t seen;            /* those the machine has taken over */
+        int todo;                 /* steps in this frame */
+        uint8_t up;               /* which way they go */
+        uint8_t low;              /* a step, until the port is read */
+        uint8_t taken;            /* the Z80 took its interrupt */
+        uint8_t age;              /* in frames */
+    } spin[2];
+
     uint64_t frame_start_cycles;
     unsigned long nmi_count;
 
