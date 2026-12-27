@@ -161,6 +161,18 @@ typedef struct {
 void adamcore_set_block_ops(adamcore *c, const adamcore_block_ops *ops,
                             void *ud);
 
+/* ---- the printer on the host ----------------------------------------------
+ * The ADAM's printer (AdamNet node 2), for a host that prints, or keeps, what
+ * the guest sends it. `data` is as the guest sent it: ASCII and the printer's
+ * control codes (carriage return, line feed, backspace, escape sequences, and
+ * shift out / shift in, which make it print from right to left and back). It
+ * is n bytes, 1 to ADAMCORE_PRINTER_MAX, and the printer is never busy. Called
+ * on the emulation thread, inside the frame. While it is set the printer never
+ * goes over BoIP; fn = NULL leaves it to BoIP again, or takes it away. */
+#define ADAMCORE_PRINTER_MAX 16
+typedef void (*adamcore_printer_fn)(void *ud, const uint8_t *data, int n);
+void adamcore_set_printer(adamcore *c, adamcore_printer_fn fn, void *ud);
+
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
  * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
  * listener that can't be opened (its port is taken, say) is not one: the

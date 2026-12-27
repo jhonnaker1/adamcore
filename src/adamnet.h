@@ -33,6 +33,9 @@ typedef struct adamnet {
     void *blk_ud;
     uint8_t blk_staged[ADAMCORE_BLOCK_TAPE2 + 1]; /* by device number */
     uint32_t blk_block[ADAMCORE_BLOCK_TAPE2 + 1];
+
+    adamcore_printer_fn prn; /* the host's printer (adamcore_set_printer) */
+    void *prn_ud;
 } adamnet;
 
 void adamnet_init(adamnet *an, struct adamcore *mc);
