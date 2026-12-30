@@ -71,6 +71,13 @@ typedef struct {
      * ColecoVision is a stock console: $2000-$5FFF open bus, $6000-$7FFF the real
      * 1K mirrored, and $50-$53 undecoded. */
     int sgm;
+
+    /* The ADAM's memory expander, in K: 0 or 64 is Coleco's 64K. A larger one
+     * (up to 2048) is made of 64K banks, and a program writes the number of
+     * the one it wants to port $42 before it maps expansion memory with port
+     * $7F. Rounded down to whole banks; adamcore_create fails outside that
+     * range. A ColecoVision has none. */
+    int memory_expander;
     int audio_rate;       /* host sample rate, e.g. 44100 */
 } adamcore_config;
 

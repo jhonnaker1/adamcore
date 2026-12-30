@@ -29,7 +29,14 @@ struct adamcore {
     adamcore_config cfg;
 
     uint8_t ram[0x10000];  /* 64K intrinsic */
-    uint8_t xram[0x10000]; /* 64K expander */
+
+    /* The memory expander: xram_banks of 64K, and the one port $42 picked
+     * (NULL past the last). A 64K card isn't wired to the port's decoder, so
+     * its one bank is always there. */
+    uint8_t *xram;
+    int xram_banks;
+    uint8_t *xram_bank;
+
     uint8_t os7[0x2000];
     uint8_t eos[0x2000];
     uint8_t wp[0x8000];

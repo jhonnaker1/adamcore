@@ -283,7 +283,8 @@ int main(int argc, char **argv)
         char p[600];
         snprintf(p, sizeof(p), "%s.xram", dump_ram);
         FILE *xf = fopen(p, "wb");
-        if (xf) { fwrite(((struct adamcore *)c)->xram, 1, 65536, xf); fclose(xf); }
+        if (xf) { fwrite(((struct adamcore *)c)->xram, 65536,
+                         (size_t)((struct adamcore *)c)->xram_banks, xf); fclose(xf); }
     }
     if (dump_vram) {
         FILE *df = fopen(dump_vram, "wb");
