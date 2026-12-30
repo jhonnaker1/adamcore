@@ -64,6 +64,11 @@ target_include_directories(block_ops_test PRIVATE src)
 target_link_libraries(block_ops_test adamcore)
 add_test(NAME block_ops COMMAND block_ops_test)
 
+add_executable(media_test tests/adamnet/media_test.c)
+target_include_directories(media_test PRIVATE src)
+target_link_libraries(media_test adamcore)
+add_test(NAME media COMMAND media_test)
+
 add_executable(keyboard_test tests/adamnet/keyboard_test.c)
 target_include_directories(keyboard_test PRIVATE src)
 target_link_libraries(keyboard_test adamcore)

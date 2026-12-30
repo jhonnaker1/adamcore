@@ -31,6 +31,9 @@ app; a small Linux CLI runner lives in `cli/` for development and testing.
   AdamNet's disk drives (nodes 4-7) and data pack drives (node 8) from its
   own images; a node the host declines still goes to FujiNet over BoIP
 
+Optional, in `adamcore_media.h`: those drives ready-made, from `.dsk` and `.ddp`
+image files. The core doesn't use it.
+
 Out of scope (v1): printer, IDE, snapshots. Storage is served by the host
 (above) or by FujiNet over BoIP.
 
