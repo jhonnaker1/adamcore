@@ -40,6 +40,15 @@
 
 /* ---- memory -------------------------------------------------------------- */
 
+/* Port $42: the 64K bank of the memory expander that port $7F maps. Past the
+ * last one there is nothing: programs that count the banks by writing and
+ * reading back (PowerPAINT) find the right size that way. */
+static void xram_select(adamcore *c, uint8_t bank)
+{
+    if (c->xram_banks > 1)
+        c->xram_bank = bank < c->xram_banks ? c->xram + bank * 0x10000L : NULL;
+}
+
 /* The bus read, with `commit` telling a device whether this is a real cycle.
  *
  * commit = 1 is the Z80 executing: a cartridge device may move a bank or fire
@@ -63,7 +72,7 @@ static uint8_t mem_read_at(adamcore *c, uint16_t a, int commit)
                 return c->eos[a - 0x6000];
             return c->wp[a];
         case 1: return c->ram[a];
-        case 2: return c->xram[a];
+        case 2: return c->xram_bank ? c->xram_bank[a] : 0xFF;
         default:
             /* OS7 low, RAM above -- but how much RAM depends on the machine.
              *
@@ -92,7 +101,7 @@ static uint8_t mem_read_at(adamcore *c, uint16_t a, int commit)
     switch ((c->mem_ctrl >> 2) & 3) {
     case 0: return c->ram[a];
     case 1: return 0xFF; /* expansion ROM socket, unpopulated */
-    case 2: return c->xram[a];
+    case 2: return c->xram_bank ? c->xram_bank[a] : 0xFF;
     default:
         if (c->cart_ops)
             return c->cart_ops->read(c->cart_ops_ud, (uint16_t)(a - 0x8000),
@@ -114,7 +123,7 @@ static void mem_write_at(adamcore *c, uint16_t a, uint8_t v, int commit)
     if (a < 0x8000) {
         switch (c->mem_ctrl & 3) {
         case 1: c->ram[a] = v; break;
-        case 2: c->xram[a] = v; break;
+        case 2: if (c->xram_bank) c->xram_bank[a] = v; break;
         case 3:
             /* Mirrors mem_read_at's case 3 exactly; see the comment there. */
             if (a < 0x2000) {
@@ -133,7 +142,7 @@ static void mem_write_at(adamcore *c, uint16_t a, uint8_t v, int commit)
     }
     switch ((c->mem_ctrl >> 2) & 3) {
     case 0: c->ram[a] = v; break;
-    case 2: c->xram[a] = v; break;
+    case 2: if (c->xram_bank) c->xram_bank[a] = v; break;
     default:
         /* A cartridge device sees writes; a plain image does not. Reached
          * only from the Z80's bus -- machine_mem_write (adamcore_poke) stops
@@ -316,6 +325,9 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
     adamcore *c = ud;
     uint8_t p = (uint8_t)port;
 
+    if (p == 0x42 && !c->cv)
+        xram_select(c, v); /* nothing else decodes it */
+
     switch (p & 0xE0) {
     case 0x20:
         /* The ADAM decodes only A5-A7 here: $20-$3F all reach AdamNet's
@@ -399,6 +411,11 @@ static void machine_reset(adamcore *c, int mode)
     c->sgm_bios_off = 0;
     c->ay_addr = 0;
     memset(c->ay_regs, 0, sizeof c->ay_regs);
+    /* The memory expander keeps what is in it: CP/M's RAM disk outlives a
+     * reset. That the bank goes back to 0 is a choice (the number is kept on
+     * the memory card, and no manual for one was found); the CP/M and TDOS
+     * versions that use it set it themselves. */
+    xram_select(c, 0);
     if (mode == 1) {
         /* game (ColecoVision) reset: OS7 + 24K RAM low, cartridge high */
         c->game_mode = 1;
@@ -479,6 +496,15 @@ adamcore *adamcore_create(const adamcore_config *cfg)
 
     c->cv = (cfg->start_machine == ADAMCORE_MACHINE_CV);
 
+    if (cfg->memory_expander != 0 &&
+        (cfg->memory_expander < 64 || cfg->memory_expander > 2048))
+        goto fail;
+    c->xram_banks = !c->cv && cfg->memory_expander ? cfg->memory_expander / 64 : 1;
+    c->xram = calloc((size_t)c->xram_banks, 0x10000);
+    if (!c->xram)
+        goto fail;
+    c->xram_bank = c->xram;
+
     c->cpu.ud = c;
     c->cpu.mem_read = mem_read;
     c->cpu.mem_write = mem_write;
@@ -503,6 +529,7 @@ adamcore *adamcore_create(const adamcore_config *cfg)
     return c;
 
 fail:
+    free(c->xram);
     free(c);
     return NULL;
 }
@@ -511,6 +538,7 @@ void adamcore_destroy(adamcore *c)
 {
     if (!c) return;
     adamnet_shutdown(&c->an);
+    free(c->xram);
     free(c);
 }
 

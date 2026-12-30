@@ -91,6 +91,11 @@ add_executable(sgm_test tests/machine/sgm_test.c)
 target_link_libraries(sgm_test adamcore)
 add_test(NAME sgm COMMAND sgm_test)
 
+add_executable(expander_test tests/machine/expander_test.c)
+target_include_directories(expander_test PRIVATE src)
+target_link_libraries(expander_test adamcore)
+add_test(NAME expander COMMAND expander_test)
+
 add_executable(bus_hook_test tests/machine/bus_hook_test.c)
 target_link_libraries(bus_hook_test adamcore)
 add_test(NAME bus_hook COMMAND bus_hook_test)

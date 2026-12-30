@@ -115,6 +115,11 @@ Interoperability analysis of shipped firmware (not emulator source):
   DCB ADDRESS CODE field, and EOS's completion/retry status handling.
   This is behavioral analysis of the software adamcore must run — no
   emulator source was involved.
+- The memory expander's bank port ($42) comes from Micro Innovations' ADAM I/O
+  address map and from reading how programs size and use the memory: a CP/M 2.2
+  changed for big expanders, TDOS, AJM Software's RAM Test, PowerPAINT and Megadisk. That the
+  port's decoder keeps no bank number itself comes from the programmable
+  logic of the MIB238 and EXPAnDDR boards (https://github.com/epearsoe).
 - The ColecoVision OS7 ROM's UPDATE_SPINNER ($1F88) was disassembled the same
   way, for the two controller port bits it reads a spinner's step and
   direction from.
