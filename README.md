@@ -42,6 +42,11 @@ list of reference documents.
 
 No ROM images are included in or distributed with this repository.
 
+## New disks
+
+Optional, in `adamcore_blank.h`: new, empty disks and data packs for EOS or CP/M,
+and hard drives for AJM Software's hard disk system. The core doesn't use it.
+
 ## Building
 
 ```

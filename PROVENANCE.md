@@ -120,6 +120,13 @@ Interoperability analysis of shipped firmware (not emulator source):
   changed for big expanders, TDOS, AJM Software's RAM Test, PowerPAINT and Megadisk. That the
   port's decoder keeps no bank number itself comes from the programmable
   logic of the MIB238 and EXPAnDDR boards (https://github.com/epearsoe).
+- What is on an empty disk or data pack (`blank.c`) was seen by having
+  SmartBASIC's INIT make them, and on an unused Coleco data pack, whose last
+  block isn't counted as free. The disks' 5:1 interleave is FujiNet's (below).
+- What a new hard drive needs in its first sector for AJM Software's hard disk
+  system to start from its disk, and the drive's table there, come from
+  disassembling that system, version 5.0. The program in that sector was written
+  for this, and holds nothing of AJM's.
 - The ColecoVision OS7 ROM's UPDATE_SPINNER ($1F88) was disassembled the same
   way, for the two controller port bits it reads a spinner's step and
   direction from.
