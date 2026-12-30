@@ -155,6 +155,14 @@ Interoperability analysis of shipped firmware (not emulator source):
   speeds the manual gives (2400 and 19200 baud). The registers are as in
   Signetics' data sheet for the 2651. That carrier and data set ready read as
   1 is a choice.
+- Micro Innovations' IDE hard drive card (ports $01-$07, $58-$5B) comes from
+  disassembling AJM Software's hard disk system for it, versions 3.9 and 5.0:
+  the registers' order, the data's two halves and which one moves the word, the
+  commands it gives and the bits it waits for. What the drive itself does with
+  them is as in the ATA standard. That software gives the number of heads where
+  the standard has the last head's number, so its drives are laid out with a
+  head more than it uses. No emulator's source was read. MAME's ADAM has this
+  card too, and was only run: a drive prepared here works there.
 
 Contributed from BMAdam (https://github.com/jhonnaker1/bmadam), and NOT
 clean-room -- recorded here so it can be judged, or dropped:

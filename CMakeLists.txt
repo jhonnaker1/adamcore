@@ -119,6 +119,11 @@ target_include_directories(serial_test PRIVATE src)
 target_link_libraries(serial_test adamcore)
 add_test(NAME serial COMMAND serial_test)
 
+add_executable(ide_test tests/machine/ide_test.c)
+target_include_directories(ide_test PRIVATE src)
+target_link_libraries(ide_test adamcore)
+add_test(NAME ide COMMAND ide_test)
+
 add_executable(palette_test tests/machine/palette_test.c)
 target_link_libraries(palette_test adamcore)
 add_test(NAME palette COMMAND palette_test)
