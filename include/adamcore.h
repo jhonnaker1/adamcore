@@ -180,6 +180,49 @@ void adamcore_set_block_ops(adamcore *c, const adamcore_block_ops *ops,
 typedef void (*adamcore_printer_fn)(void *ud, const uint8_t *data, int n);
 void adamcore_set_printer(adamcore *c, adamcore_printer_fn fn, void *ud);
 
+/* ---- the clock card ---------------------------------------------------------
+ * The clock of Eve Electronics' SS-CC speech and clock card (ports $48-$4B),
+ * which TDOS and other ADAM programs read and set. Times are local time, in
+ * seconds since 1970-01-01 00:00. The clock knows a year's last two digits: 80 to
+ * 99 are set as 1980 to 1999, 00 to 79 as 2000 to 2079. The day of the week
+ * follows from the date, with 0 for Sunday until a program sets it otherwise. The
+ * card speaks if it is given its speech chip's ROM as well; without it programs
+ * find the chip ready, and hear nothing.
+ *
+ * get() is the time now; set(), which may be NULL, is told when a program sets
+ * the clock, once for each digit it changes, and get() should go on from there.
+ * Called on the emulation thread, inside the frame. ops = NULL takes the card
+ * out. A ColecoVision has none. */
+typedef struct {
+    int64_t (*get)(void *ud);
+    void    (*set)(void *ud, int64_t seconds);
+} adamcore_clock_ops;
+void adamcore_set_clock(adamcore *c, const adamcore_clock_ops *ops, void *ud);
+
+/* The ROM of the clock card's speech chip, a General Instrument SP0256-AL2: 2048
+ * bytes, copied, with the bits of a byte in either order. Call it after
+ * adamcore_set_clock(), which takes the ROM out again. 0 if there is no card or
+ * it is no such ROM; the card then stays silent. */
+int adamcore_set_speech_rom(adamcore *c, const void *data, int size);
+
+/* ---- serial ports -----------------------------------------------------------
+ * The serial cards made for the ADAM: a Signetics 2651 on four ports, starting
+ * at $44 (Orphanware's port A, Eve's SP-1), $54 (port B, and its 80-column
+ * unit), $4C (port C, and Eve's 80-column unit) or $5C (port D). Each is a card
+ * of its own.
+ *
+ * send() gets each byte the ADAM sends, receive() gives the next one for it, or
+ * -1 when there is none, and is only asked when the ADAM can take it; it may be
+ * NULL. The speed the program sets is kept to. Called on the emulation thread,
+ * inside the frame. ops = NULL takes the card out. Returns 0 if there can be no
+ * card at that port, or in a ColecoVision. */
+typedef struct {
+    void (*send)(void *ud, uint8_t byte);
+    int  (*receive)(void *ud);
+} adamcore_serial_ops;
+int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
+                        void *ud);
+
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
  * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
  * listener that can't be opened (its port is taken, say) is not one: the

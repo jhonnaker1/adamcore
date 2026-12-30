@@ -59,6 +59,26 @@ void psg_write_ay(psg *p, uint64_t cpu_cycles, uint8_t reg, uint8_t val)
     enqueue(p, cpu_cycles, PSG_TARGET_AY, reg, val);
 }
 
+void psg_speech(psg *p, int16_t sample)
+{
+    uint64_t at = p->speech_pos;
+    p->speech[at & (PSG_SPEECH_LEN - 1)] = sample;
+    p->speech_pos = at + 1;
+}
+
+/* The speech at this output sample, on a line between the two around it. */
+static int speech_mix(const psg *p)
+{
+    uint64_t at = p->sample_pos * p->speech_rate, n = at / p->rate;
+    uint64_t end = p->speech_pos;
+    int a, b;
+    if (n + 1 >= end || n + PSG_SPEECH_LEN / 2 < end)
+        return 0; /* not made yet, or gone */
+    a = p->speech[n & (PSG_SPEECH_LEN - 1)];
+    b = p->speech[(n + 1) & (PSG_SPEECH_LEN - 1)];
+    return a + (int)((int64_t)(b - a) * (int64_t)(at % p->rate) / p->rate);
+}
+
 /* Hand one queued write to whichever chip it names. A resync that skipped
  * the AY's entries would swallow a whole register setup and restart the
  * music wrong, so both chips are drained by the same loop. */
@@ -120,6 +140,8 @@ void psg_render(psg *p, int16_t *out, int n)
             }
             acc += ay_mix(&p->ay);
         }
+        if (p->speech_rate)
+            acc += speech_mix(p);
 
         /* Saturate rather than wrap. Unreachable on a machine with no SGM --
          * four SN channels peak at 26212, well inside S16 -- so this cannot

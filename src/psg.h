@@ -34,6 +34,8 @@
 
 #define PSG_QUEUE_LEN 8192 /* power of two; two chips, same OUT-bounded rate */
 
+#define PSG_SPEECH_LEN 8192 /* power of two; 0.8 s at 10 kHz */
+
 enum { PSG_TARGET_SN = 0, PSG_TARGET_AY = 1 };
 
 typedef struct {
@@ -45,6 +47,12 @@ typedef struct {
     uint32_t rate;             /* output sample rate */
     uint64_t sample_pos;       /* samples synthesized so far */
     volatile uint64_t emu_pos; /* emulator's position on the sample clock */
+
+    /* A speech chip, which has a clock of its own and is run by the emu thread:
+     * its last samples, by their number since the machine started. */
+    int16_t speech[PSG_SPEECH_LEN];
+    volatile uint64_t speech_pos; /* samples written so far */
+    uint32_t speech_rate;         /* 0: none */
 
     uint32_t sn_acc, sn_ticks_per_sample; /* 16.16 */
     uint32_t ay_acc, ay_ticks_per_sample; /* 16.16 */
@@ -65,6 +73,9 @@ void psg_reset(psg *p, uint32_t clock, uint32_t rate, int have_ay);
 /* Emu thread: queue a bus write occurring at an absolute CPU cycle count. */
 void psg_write_sn(psg *p, uint64_t cpu_cycles, uint8_t val);
 void psg_write_ay(psg *p, uint64_t cpu_cycles, uint8_t reg, uint8_t val);
+
+/* Emu thread: the speech chip's next sample, +-16384. */
+void psg_speech(psg *p, int16_t sample);
 
 /* Emu thread, once per frame: publish the emulated clock so the renderer can
  * keep its timeline a fixed short latency behind the emulator. */

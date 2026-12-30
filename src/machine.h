@@ -8,9 +8,11 @@
 
 #include "adamcore.h"
 #include "adamnet.h"
+#include "eveclock.h"
 #include "psg.h"
 #include "sn76489.h"
 #include "tms9928a.h"
+#include "usart2651.h"
 #include "z80.h"
 
 #define ADAM_CPU_CLOCK   3579545
@@ -25,6 +27,8 @@ struct adamcore {
     tms9928a vdp;
     psg snd;
     adamnet an;
+    eveclock clock; /* ports $48-$4B */
+    usart2651 serial[4]; /* ports $44-$47, $4C-$4F, $54-$57 and $5C-$5F */
 
     adamcore_config cfg;
 

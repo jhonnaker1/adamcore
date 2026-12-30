@@ -104,6 +104,21 @@ add_executable(debug_state_test tests/machine/debug_state_test.c)
 target_link_libraries(debug_state_test adamcore)
 add_test(NAME debug_state COMMAND debug_state_test)
 
+add_executable(clock_test tests/machine/clock_test.c)
+target_include_directories(clock_test PRIVATE src)
+target_link_libraries(clock_test adamcore)
+add_test(NAME clock COMMAND clock_test)
+
+add_executable(speech_test tests/machine/speech_test.c)
+target_include_directories(speech_test PRIVATE src)
+target_link_libraries(speech_test adamcore)
+add_test(NAME speech COMMAND speech_test)
+
+add_executable(serial_test tests/machine/serial_test.c)
+target_include_directories(serial_test PRIVATE src)
+target_link_libraries(serial_test adamcore)
+add_test(NAME serial COMMAND serial_test)
+
 add_executable(palette_test tests/machine/palette_test.c)
 target_link_libraries(palette_test adamcore)
 add_test(NAME palette COMMAND palette_test)

@@ -129,6 +129,32 @@ Interoperability analysis of shipped firmware (not emulator source):
   both are pressed; Spy Hunter's looks for 4 and 8 too.
 - Coleco's ADAM checkout cartridge (1982) was disassembled for how it reads the
   hand controllers: it compares the whole byte with $7F and $3F.
+- The clock of Eve Electronics' SS-CC card (ports $48-$4B) comes from reading
+  how TDOS reads and sets it and how ADAMtalk reads it, and from the card's own
+  manual (the digits' order, and Sunday as day 0; Orphanware's clock program
+  counts from Monday). Eve's own ml-ss-cc driver makes the same accesses. That
+  the data lines the clock lacks read as 3 comes from a TDOS utility that takes
+  30H off the byte and masks nothing.
+- The card's speech chip, a General Instrument SP0256-AL2 (the name is on Eric
+  Pearson's test disk for the card), and how ADAMtalk and Eve's driver hand it a
+  sound. The chip itself comes from Radio Shack's SP0256-AL2 data sheet (the
+  handshake, the clock, 12 poles, and that the last sound goes on until a
+  pause), General Instrument's SP0250 Applications Manual of June 1982 (the
+  filter's equation, its coefficient ROM, amplitude's exponent, both sources)
+  and "SP0256 Instruction Set" by Joe Zbiciak and Frank Palazzolo (revised
+  23 September 2000), a description in prose of what they found on the chip.
+  That coefficients are signed numbers and not a sign and a magnitude, as the
+  SP0250's are, was seen in the AL2 ROM: only so do its vowels have a vowel's
+  resonances. General Instrument's internal design specification, which is on
+  the web, is marked as not for circulation and was not read. No emulator's
+  source was. The noise's generator and the output's level are guesses.
+- The serial cards' chip and ports ($44, $4C, $54, $5C) come from TDOS's
+  installation manual, which names the four as ports A to D, and from how TDOS
+  starts and polls them: the read of the last port, two writes to the one
+  before it and one to the last are a Signetics 2651's, and the values fit the
+  speeds the manual gives (2400 and 19200 baud). The registers are as in
+  Signetics' data sheet for the 2651. That carrier and data set ready read as
+  1 is a choice.
 
 Contributed from BMAdam (https://github.com/jhonnaker1/bmadam), and NOT
 clean-room -- recorded here so it can be judged, or dropped:
