@@ -278,6 +278,17 @@ static uint8_t ay_read_reg_mirror(const adamcore *c)
     return ay_read_reg(&view, c->ay_addr);
 }
 
+/* The speech chip, up to now. */
+static void speech_run(adamcore *c)
+{
+    uint64_t to;
+    if (!c->snd.speech_rate)
+        return;
+    to = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
+    while (c->snd.speech_pos < to)
+        psg_speech(&c->snd, (int16_t)(sp0256_sample(&c->clock.speech) * 4));
+}
+
 static uint8_t io_read(void *ud, uint16_t port)
 {
     adamcore *c = ud;
@@ -290,6 +301,10 @@ static uint8_t io_read(void *ud, uint16_t port)
          * here; the rest of the block is unpopulated on every machine. */
         if (sgm_live(c) && p == 0x52)
             return ay_read_reg_mirror(c);
+        if ((p & 0xFC) == 0x48) {
+            speech_run(c);
+            return eveclock_read(&c->clock, p & 3);
+        }
         return 0xFF;
     case 0x60:
         /* $7F is the ADAM's memory-map control. A ColecoVision has no such
@@ -325,6 +340,11 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         }
         break;
     case 0x40:
+        if ((p & 0xFC) == 0x48) {
+            speech_run(c);
+            eveclock_write(&c->clock, p & 3, v);
+            break;
+        }
         if (!sgm_live(c)) break; /* stock console: nothing decodes $40-$5F */
         switch (p) {
         case 0x50: c->ay_addr = (uint8_t)(v & 0x0F); break;
@@ -385,6 +405,8 @@ static void machine_reset(adamcore *c, int mode)
 {
     z80_reset(&c->cpu);
     tms_reset(&c->vdp);
+    eveclock_reset(&c->clock);
+    sp0256_reset(&c->clock.speech);
     c->net_ctrl = 0;
     c->joy_mode = 1;
     c->spin[0].low = c->spin[1].low = 0; /* z80_reset dropped the interrupt */
@@ -416,6 +438,27 @@ static void machine_reset(adamcore *c, int mode)
      * replay a number the cartridge has already answered. Reset that and the
      * first transaction after a reset gets silence, and the stale reply still
      * sitting in the window reads as success. */
+}
+
+void adamcore_set_clock(adamcore *c, const adamcore_clock_ops *ops, void *ud)
+{
+    memset(&c->clock, 0, sizeof c->clock);
+    c->snd.speech_rate = 0;
+    if (ops && !c->cv) {
+        c->clock.ops = *ops;
+        c->clock.ud = ud;
+    }
+    eveclock_reset(&c->clock);
+}
+
+int adamcore_set_speech_rom(adamcore *c, const void *data, int size)
+{
+    c->snd.speech_rate = 0;
+    if (!sp0256_set_rom(&c->clock.speech, data, size) || !c->clock.ops.get)
+        return 0;
+    c->snd.speech_pos = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
+    c->snd.speech_rate = SP0256_RATE;
+    return 1;
 }
 
 /* ---- ROM loading ---------------------------------------------------------- */
@@ -570,6 +613,7 @@ int machine_frame_tail(adamcore *c)
 
     c->frame_count++;
     spin_frame(c);
+    speech_run(c);
     psg_publish(&c->snd, c->cpu.cycles);
 
     /* borders */

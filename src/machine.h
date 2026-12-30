@@ -8,6 +8,7 @@
 
 #include "adamcore.h"
 #include "adamnet.h"
+#include "eveclock.h"
 #include "psg.h"
 #include "sn76489.h"
 #include "tms9928a.h"
@@ -25,6 +26,7 @@ struct adamcore {
     tms9928a vdp;
     psg snd;
     adamnet an;
+    eveclock clock; /* ports $48-$4B */
 
     adamcore_config cfg;
 

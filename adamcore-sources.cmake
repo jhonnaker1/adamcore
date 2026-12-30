@@ -33,7 +33,9 @@ function(adamcore_sources out_var)
     src/adamnet.c
     src/boip.c
     src/palette.c
-    src/debug.c)
+    src/debug.c
+    src/eveclock.c
+    src/sp0256.c)
 
   # The socket helpers behind net.h: POSIX everywhere, Winsock on Windows.
   if(WIN32)
