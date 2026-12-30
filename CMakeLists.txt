@@ -108,6 +108,11 @@ target_include_directories(spinner_test PRIVATE src)
 target_link_libraries(spinner_test adamcore)
 add_test(NAME spinner COMMAND spinner_test)
 
+add_executable(controller_test tests/machine/controller_test.c)
+target_include_directories(controller_test PRIVATE src)
+target_link_libraries(controller_test adamcore)
+add_test(NAME controller COMMAND controller_test)
+
 add_executable(psg_test tests/psg/psg_test.c)
 target_link_libraries(psg_test adamcore)
 # Captured with psg_test --capture. The split of the shared timeline out of

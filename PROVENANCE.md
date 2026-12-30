@@ -83,6 +83,9 @@ Test material (behavioural, not source):
   closed-source, and deriving behaviour from another emulator is exactly what
   the clean-room statement above excludes. Same use, and same limit, as is
   already recorded for ADAMEm.
+- MAME 0.281 was used in the same way for the Super Action Controller's
+  buttons: a small program that shows the controller ports' bytes was run in
+  both, and what it showed compared. MAME's source was not read.
 
 Test material:
 
@@ -115,6 +118,10 @@ Interoperability analysis of shipped firmware (not emulator source):
 - The ColecoVision OS7 ROM's UPDATE_SPINNER ($1F88) was disassembled the same
   way, for the two controller port bits it reads a spinner's step and
   direction from.
+- OS7's keypad decoder ($1F79) and its table ($10F5) were read the same way:
+  codes 0, 4 and 8 decode as no key. Super Action Baseball's own code reads the
+  Super Action Controller's third and fourth buttons as 4 and 8, and as 0 when
+  both are pressed; Spy Hunter's looks for 4 and 8 too.
 - Coleco's ADAM checkout cartridge (1982) was disassembled for how it reads the
   hand controllers: it compares the whole byte with $7F and $3F.
 
