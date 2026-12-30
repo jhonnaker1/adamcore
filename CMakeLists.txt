@@ -109,6 +109,11 @@ target_include_directories(speech_test PRIVATE src)
 target_link_libraries(speech_test adamcore)
 add_test(NAME speech COMMAND speech_test)
 
+add_executable(serial_test tests/machine/serial_test.c)
+target_include_directories(serial_test PRIVATE src)
+target_link_libraries(serial_test adamcore)
+add_test(NAME serial COMMAND serial_test)
+
 add_executable(palette_test tests/machine/palette_test.c)
 target_link_libraries(palette_test adamcore)
 add_test(NAME palette COMMAND palette_test)

@@ -289,6 +289,12 @@ static void speech_run(adamcore *c)
         psg_speech(&c->snd, (int16_t)(sp0256_sample(&c->clock.speech) * 4));
 }
 
+/* The serial port at port p of $40-$5F, or NULL. */
+static usart2651 *serial_at(adamcore *c, uint8_t p)
+{
+    return (p & 4) ? &c->serial[(p >> 3) & 3] : NULL;
+}
+
 static uint8_t io_read(void *ud, uint16_t port)
 {
     adamcore *c = ud;
@@ -305,6 +311,8 @@ static uint8_t io_read(void *ud, uint16_t port)
             speech_run(c);
             return eveclock_read(&c->clock, p & 3);
         }
+        if (serial_at(c, p))
+            return usart2651_read(serial_at(c, p), p & 3, c->cpu.cycles, ADAM_CPU_CLOCK);
         return 0xFF;
     case 0x60:
         /* $7F is the ADAM's memory-map control. A ColecoVision has no such
@@ -343,6 +351,10 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         if ((p & 0xFC) == 0x48) {
             speech_run(c);
             eveclock_write(&c->clock, p & 3, v);
+            break;
+        }
+        if (serial_at(c, p)) {
+            usart2651_write(serial_at(c, p), p & 3, v, c->cpu.cycles, ADAM_CPU_CLOCK);
             break;
         }
         if (!sgm_live(c)) break; /* stock console: nothing decodes $40-$5F */
@@ -403,10 +415,13 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
 
 static void machine_reset(adamcore *c, int mode)
 {
+    int i;
     z80_reset(&c->cpu);
     tms_reset(&c->vdp);
     eveclock_reset(&c->clock);
     sp0256_reset(&c->clock.speech);
+    for (i = 0; i < 4; i++)
+        usart2651_reset(&c->serial[i]);
     c->net_ctrl = 0;
     c->joy_mode = 1;
     c->spin[0].low = c->spin[1].low = 0; /* z80_reset dropped the interrupt */
@@ -458,6 +473,22 @@ int adamcore_set_speech_rom(adamcore *c, const void *data, int size)
         return 0;
     c->snd.speech_pos = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
     c->snd.speech_rate = SP0256_RATE;
+    return 1;
+}
+
+int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
+                        void *ud)
+{
+    usart2651 *u;
+    if ((port & ~0x18) != 0x44 || c->cv || (ops && !ops->send))
+        return 0;
+    u = serial_at(c, (uint8_t)port);
+    memset(u, 0, sizeof *u);
+    if (ops) {
+        u->ops = *ops;
+        u->ud = ud;
+    }
+    usart2651_reset(u);
     return 1;
 }
 

@@ -136,6 +136,13 @@ Interoperability analysis of shipped firmware (not emulator source):
   resonances. General Instrument's internal design specification, which is on
   the web, is marked as not for circulation and was not read. No emulator's
   source was. The noise's generator and the output's level are guesses.
+- The serial cards' chip and ports ($44, $4C, $54, $5C) come from TDOS's
+  installation manual, which names the four as ports A to D, and from how TDOS
+  starts and polls them: the read of the last port, two writes to the one
+  before it and one to the last are a Signetics 2651's, and the values fit the
+  speeds the manual gives (2400 and 19200 baud). The registers are as in
+  Signetics' data sheet for the 2651. That carrier and data set ready read as
+  1 is a choice.
 
 Contributed from BMAdam (https://github.com/jhonnaker1/bmadam), and NOT
 clean-room -- recorded here so it can be judged, or dropped:

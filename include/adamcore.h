@@ -198,6 +198,24 @@ void adamcore_set_clock(adamcore *c, const adamcore_clock_ops *ops, void *ud);
  * it is no such ROM; the card then stays silent. */
 int adamcore_set_speech_rom(adamcore *c, const void *data, int size);
 
+/* ---- serial ports -----------------------------------------------------------
+ * The serial cards made for the ADAM: a Signetics 2651 on four ports, starting
+ * at $44 (Orphanware's port A, Eve's SP-1), $54 (port B, and its 80-column
+ * unit), $4C (port C, and Eve's 80-column unit) or $5C (port D). Each is a card
+ * of its own.
+ *
+ * send() gets each byte the ADAM sends, receive() gives the next one for it, or
+ * -1 when there is none, and is only asked when the ADAM can take it; it may be
+ * NULL. The speed the program sets is kept to. Called on the emulation thread,
+ * inside the frame. ops = NULL takes the card out. Returns 0 if there can be no
+ * card at that port, or in a ColecoVision. */
+typedef struct {
+    void (*send)(void *ud, uint8_t byte);
+    int  (*receive)(void *ud);
+} adamcore_serial_ops;
+int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
+                        void *ud);
+
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
  * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
  * listener that can't be opened (its port is taken, say) is not one: the
