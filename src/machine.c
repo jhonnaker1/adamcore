@@ -154,10 +154,14 @@ static void mem_write(void *ud, uint16_t a, uint8_t v)
 
 /* Keypad wire codes (active-low low-nibble patterns as read from the
  * controller port), from public ColecoVision interface documentation.
- * Index: 0-9, 10 = '*', 11 = '#', 12+ reserved/none. */
+ * Index: 0-9, 10 = '*', 11 = '#', 15 = none. A Super Action Controller's
+ * third and fourth buttons are on the same four lines, with two codes the
+ * keypad doesn't use: 12 and 13, and 14 both of them. OS7 decodes those three
+ * as no key, so its games read the port's bits (Super Action Baseball looks
+ * for exactly these, both at once included). */
 static const uint8_t keypad_code[16] = {
     0x0A, 0x0D, 0x07, 0x0C, 0x02, 0x03, 0x0E, 0x05,
-    0x01, 0x0B, 0x09, 0x06, 0x0F, 0x0F, 0x0F, 0x0F
+    0x01, 0x0B, 0x09, 0x06, 0x04, 0x08, 0x00, 0x0F
 };
 
 /* A spinner gives the port two square waves a quarter turn apart

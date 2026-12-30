@@ -201,6 +201,12 @@ int adamcore_render_audio(adamcore *c, int16_t *out, int nsamples);
 
 /* Any-thread safe; queued and applied at the next frame boundary. */
 void adamcore_inject_key(adamcore *c, uint8_t adam_char);
+/* What is pressed on the hand controller in a port (0 or 1); 0x7F7F is
+ * nothing. The high byte is the stick's, active low: bit 0 up, 1 right, 2 down,
+ * 3 left, 6 the left button. In the low byte bit 6 is the right button, active
+ * low, and bits 0-3 the key on the keypad: 0-9, 10 '*', 11 '#', 15 none. A Super
+ * Action Controller's other two buttons are 12 (the third), 13 (the fourth)
+ * and 14 (both) there. The rest of the bits are 1, but for bit 15. */
 void adamcore_set_joystick(adamcore *c, int port, uint16_t state);
 void adamcore_request_reset(adamcore *c, int mode); /* 0 = ADAM, 1 = CV */
 
