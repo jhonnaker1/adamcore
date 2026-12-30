@@ -10,7 +10,8 @@ A/B); its source was not read.
 
 All lookup tables in this repository (palette, flag tables, etc.) are derived
 from datasheets or first principles as documented in source comments — none are
-copied from another program.
+copied from another program, but for the letters of the optional 80-column
+terminal (`font_h19.h`, below).
 
 ## Cartridge devices are out of tree
 
@@ -65,6 +66,18 @@ Hardware documentation:
   dividers, and the 17-bit noise shift register
 - Published Opcode Super Game Module documentation: ports $50-$53, the $7F
   bit-1 BIOS/RAM switch, the 24K expansion at $2000-$7FFF, and the AY clock
+
+- The terminal in the 80-column units (`h19.c`): the manual of Eve's VD-MB (its
+  escape sequences, the cursor's modes and Eve's own ESC f and ESC g), that of
+  ROMAC's H19MK101, a board that is an H19 as well (the other sequences, what ESC Y
+  does with a line or column there isn't, the 8x10 cell), the notes on programming
+  the H19 of the Society of Eight Bit Computer Heathkitters (inserting and
+  deleting lines, tab stops, line 25) and TDOS's manual. No emulator's source was
+  read. What they leave open is listed in `h19.c`.
+- Its characters (`font_h19.h`) are the one table here that is copied from another
+  program: the font lat1-10 of the Linux console, from the kbd package,
+  GPL-2.0-or-later. It is a font and not an H19's, whose ROM wasn't used. The
+  graphics characters were drawn after a chart of them.
 
 Test material (behavioural, not source):
 

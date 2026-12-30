@@ -21,6 +21,8 @@ app; a small Linux CLI runner lives in `cli/` for development and testing.
 - A cartridge-device vtable (`adamcore_cart_ops`) for mappers and for the
   FujiNet cartridge, whose mailbox is decoded out of cartridge reads
 - Coleco ADAM memory switcher and ColecoVision I/O map
+- Optional, in `adamcore_h19.h`: the terminal, a Heath H19, in the 80-column
+  units for the ADAM's serial cards. The core doesn't use it.
 - ColecoVision cartridges
 - A high-level AdamNet master: local keyboard device, plus "Bus over IP" (BoIP)
   forwarding of storage/network devices over loopback TCP to a connected
