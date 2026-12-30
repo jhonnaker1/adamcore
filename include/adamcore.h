@@ -223,6 +223,26 @@ typedef struct {
 int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
                         void *ud);
 
+/* ---- hard drives --------------------------------------------------------------
+ * Micro Innovations' IDE card (ports $01-$07 and $58-$5B) with one or two hard
+ * drives, unit 0 and 1. The ADAM has no program for one in its ROMs: it starts
+ * from a disk or a data pack with a hard disk system, such as AJM Software's.
+ *
+ * A drive is that many sectors of 512 bytes. For the drives AJM's system knows
+ * they are 52275 (its 20 MB), 101920 (40 MB) or 147456 (64 MB): it gives the
+ * drive its number of heads where the last one's belongs, so the drive needs one
+ * more than it uses. read() and write() give 1, or 0 for an error; write may be
+ * NULL for a drive that can't be written. Called on the emulation thread, inside
+ * the frame. ops = NULL takes the drive away, and the card with the last one.
+ * Drives aren't for changing while a program uses them. Returns 0 if there can be
+ * no such drive, or in a ColecoVision. */
+typedef struct {
+    int (*read)(void *ud, uint32_t sector, uint8_t *buf);
+    int (*write)(void *ud, uint32_t sector, const uint8_t *buf);
+} adamcore_hard_drive_ops;
+int adamcore_set_hard_drive(adamcore *c, int unit, const adamcore_hard_drive_ops *ops,
+                            uint32_t sectors, void *ud);
+
 /* Create loads the ROMs and, if configured, opens the BoIP listener.
  * Returns NULL on failure (missing/short ROM, unusable cartridge image). A
  * listener that can't be opened (its port is taken, say) is not one: the

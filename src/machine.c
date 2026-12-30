@@ -313,6 +313,9 @@ static uint8_t io_read(void *ud, uint16_t port)
     adamcore *c = ud;
     uint8_t p = (uint8_t)port;
 
+    if (ide_port(p) && ide_fitted(&c->hd))
+        return ide_read(&c->hd, p);
+
     switch (p & 0xE0) {
     case 0x20: return c->net_ctrl;
     case 0x40:
@@ -350,6 +353,10 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
 
     if (p == 0x42 && !c->cv)
         xram_select(c, v); /* nothing else decodes it */
+    if (ide_port(p) && ide_fitted(&c->hd)) {
+        ide_write(&c->hd, p, v);
+        return;
+    }
 
     switch (p & 0xE0) {
     case 0x20:
@@ -438,6 +445,7 @@ static void machine_reset(adamcore *c, int mode)
     sp0256_reset(&c->clock.speech);
     for (i = 0; i < 4; i++)
         usart2651_reset(&c->serial[i]);
+    ide_reset(&c->hd);
     c->net_ctrl = 0;
     c->joy_mode = 1;
     c->spin[0].low = c->spin[1].low = 0; /* z80_reset dropped the interrupt */
@@ -510,6 +518,15 @@ int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
         u->ud = ud;
     }
     usart2651_reset(u);
+    return 1;
+}
+
+int adamcore_set_hard_drive(adamcore *c, int unit, const adamcore_hard_drive_ops *ops,
+                            uint32_t sectors, void *ud)
+{
+    if (unit < 0 || unit > 1 || c->cv || (ops && (!ops->read || sectors == 0)))
+        return 0;
+    ide_fit(&c->hd, unit, ops, sectors, ud);
     return 1;
 }
 

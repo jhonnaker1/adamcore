@@ -9,6 +9,7 @@
 #include "adamcore.h"
 #include "adamnet.h"
 #include "eveclock.h"
+#include "ide.h"
 #include "psg.h"
 #include "sn76489.h"
 #include "tms9928a.h"
@@ -28,6 +29,7 @@ struct adamcore {
     psg snd;
     adamnet an;
     eveclock clock; /* ports $48-$4B */
+    ide hd; /* ports $01-$07 and $58-$5B */
     usart2651 serial[4]; /* ports $44-$47, $4C-$4F, $54-$57 and $5C-$5F */
 
     adamcore_config cfg;
