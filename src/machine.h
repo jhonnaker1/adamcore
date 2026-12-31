@@ -56,6 +56,11 @@ struct adamcore {
     const adamcore_cart_ops *cart_ops;
     void *cart_ops_ud;
 
+    /* Optional video chip of the host's, in vdp's place. */
+    const adamcore_video_ops *video_ops;
+    void *video_ops_ud;
+    uint8_t video_int; /* its interrupt pin, as last seen */
+
     uint8_t cv;       /* created as a ColecoVision (cfg.start_machine) */
 
     /* Super Game Module, meaningful only when cfg.sgm; the two memory
@@ -136,7 +141,7 @@ struct adamcore {
  * instruction-stepped equivalent. Both must produce bit-identical machine
  * state; keeping the pieces in one place is what guarantees it. */
 void machine_apply_pending_reset(adamcore *c);
-void machine_vblank_nmi(adamcore *c);          /* line == TMS_ACTIVE_H */
+void machine_line_begin(adamcore *c, int line); /* the VBlank NMI */
 void machine_line_end(adamcore *c, int line);  /* render + adamnet scan */
 int  machine_frame_tail(adamcore *c);          /* psg publish, borders, diff */
 uint8_t machine_mem_read(adamcore *c, uint16_t a);  /* side-effect free */

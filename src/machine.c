@@ -344,6 +344,17 @@ static void synth_strobe(adamcore *c, uint8_t p, uint8_t v)
         sp0256_reset(&c->synth);
 }
 
+/* The host's video chip may have changed its interrupt pin. */
+static void video_int(adamcore *c)
+{
+    uint8_t was = c->video_int;
+    c->video_int = c->video_ops->interrupt(c->video_ops_ud) != 0;
+    if (c->video_int && !was) {
+        z80_nmi(&c->cpu);
+        c->nmi_count++;
+    }
+}
+
 /* The serial port at port p of $40-$5F, or NULL. */
 static usart2651 *serial_at(adamcore *c, uint8_t p)
 {
@@ -382,6 +393,11 @@ static uint8_t io_read(void *ud, uint16_t port)
          * register to read back -- see io_write. */
         return c->cv ? 0xFF : c->mem_ctrl;
     case 0xA0:
+        if (c->video_ops) {
+            uint8_t v = c->video_ops->read(c->video_ops_ud, p & 1);
+            video_int(c);
+            return v;
+        }
         if (p & 1) {
             uint8_t v = tms_read_status(&c->vdp);
             tms_int_pin(&c->vdp); /* reading status drops the INT line */
@@ -467,6 +483,11 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         break;
     case 0x80: c->joy_mode = 0; break; /* keypad strobe */
     case 0xA0:
+        if (c->video_ops) {
+            c->video_ops->write(c->video_ops_ud, p & 1, v);
+            video_int(c);
+            break;
+        }
         if (p & 1) {
             tms_write_ctrl(&c->vdp, v);
             /* enabling IE while F is pending must raise the line */
@@ -492,6 +513,9 @@ static void machine_reset(adamcore *c, int mode)
     int i;
     z80_reset(&c->cpu);
     tms_reset(&c->vdp);
+    if (c->video_ops && c->video_ops->reset)
+        c->video_ops->reset(c->video_ops_ud);
+    c->video_int = 0;
     eveclock_reset(&c->clock);
     sp0256_reset(&c->clock.speech);
     for (i = 0; i < 4; i++)
@@ -722,9 +746,12 @@ void machine_apply_pending_reset(adamcore *c)
  * ISR's own copy then overwrites the params and the load writes to a wild
  * VRAM address (>= 0x4000), whose high byte wraps into VDP *register*
  * writes and corrupts the whole display. */
-void machine_vblank_nmi(adamcore *c)
+void machine_line_begin(adamcore *c, int line)
 {
-    if (tms_vblank(&c->vdp)) {
+    if (c->video_ops) {
+        c->video_ops->line(c->video_ops_ud, line);
+        video_int(c);
+    } else if (line == TMS_ACTIVE_H && tms_vblank(&c->vdp)) {
         z80_nmi(&c->cpu);
         c->nmi_count++;
     }
@@ -737,7 +764,7 @@ void machine_line_end(adamcore *c, int line)
         c->line_cap_status[line] = c->vdp.status;
         c->line_cap_stamp[line] = c->frame_count + 1;
     }
-    if (line < TMS_ACTIVE_H) {
+    if (line < TMS_ACTIVE_H && !c->video_ops) {
         uint16_t *row = &c->fb[(line + ADAM_BORDER_TOP) * ADAMCORE_FB_WIDTH];
         int x;
         tms_render_line(&c->vdp, line);
@@ -756,6 +783,9 @@ int machine_frame_tail(adamcore *c)
     spin_frame(c);
     speech_run(c);
     psg_publish(&c->snd, c->cpu.cycles);
+
+    if (c->video_ops)
+        return 0;
 
     /* borders */
     bd = tms_backdrop(&c->vdp);
@@ -782,6 +812,15 @@ void adamcore_set_cart_ops(adamcore *c, const adamcore_cart_ops *ops, void *ud)
     c->cart_ops_ud = ud;
     /* Power-on, not console reset: this is the moment the cartridge is
      * plugged in. machine_reset() explains why it is the only one. */
+    if (ops && ops->reset)
+        ops->reset(ud);
+}
+
+void adamcore_set_video_ops(adamcore *c, const adamcore_video_ops *ops, void *ud)
+{
+    c->video_ops = ops;
+    c->video_ops_ud = ud;
+    c->video_int = 0;
     if (ops && ops->reset)
         ops->reset(ud);
 }
@@ -822,8 +861,7 @@ int adamcore_run_frame(adamcore *c)
     for (line = 0; line < ADAM_FRAME_LINES; line++) {
         uint64_t target;
 
-        if (line == TMS_ACTIVE_H)
-            machine_vblank_nmi(c);
+        machine_line_begin(c, line);
 
         target =
             c->frame_start_cycles + (uint64_t)(line + 1) * ADAM_LINE_TSTATES;

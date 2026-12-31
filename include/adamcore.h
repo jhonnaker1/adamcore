@@ -134,6 +134,36 @@ void adamcore_set_cart_ops(adamcore *c, const adamcore_cart_ops *ops, void *ud);
  * reset -- because a swap can land while the console is mid-instruction. */
 int adamcore_cart_insert(adamcore *c, const uint8_t *image, uint32_t size);
 
+/* ---- a video chip on the host ----------------------------------------------
+ * For a host that puts another video chip in the TMS9928A's place, such as the
+ * F18A, which draws the picture as well.
+ *
+ * read(), write()  A bus cycle: port 0 is the data port ($BE), 1 the control
+ *                  port ($BF: the status, when read).
+ * line()           Scanline `line` begins, before the Z80 runs any of it: 0 to
+ *                  261 in turn. The TMS9928A's picture is lines 0 to 191; its
+ *                  interrupt comes as line 192 begins. What the Z80 wrote during
+ *                  a line is there when the next one begins.
+ * interrupt()      Whether the chip holds its interrupt pin active now. Asked
+ *                  after each of the calls above; when it becomes active the Z80
+ *                  gets its NMI.
+ * reset()          The machine's reset. Also called by adamcore_set_video_ops.
+ *                  May be NULL.
+ *
+ * Called on the emulation thread, inside the frame. Meanwhile adamcore draws
+ * nothing: adamcore_framebuffer's picture stays as it was, adamcore_run_frame
+ * returns 0, and the debugger's VDP calls are about the unused TMS9928A. ops =
+ * NULL takes the chip out. Install it before the machine's first frame, or reset
+ * the machine after: neither chip knows what was written to the other. */
+typedef struct {
+    uint8_t (*read)(void *ud, int port);
+    void    (*write)(void *ud, int port, uint8_t v);
+    void    (*line)(void *ud, int line);
+    int     (*interrupt)(void *ud);
+    void    (*reset)(void *ud);
+} adamcore_video_ops;
+void adamcore_set_video_ops(adamcore *c, const adamcore_video_ops *ops, void *ud);
+
 /* ---- block devices on the host --------------------------------------------
  * Disk drives (AdamNet nodes 4-7) and data pack drives (node 8) served from
  * the host's own images, for a host that has no FujiNet. A node the host

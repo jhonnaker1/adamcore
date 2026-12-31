@@ -21,7 +21,7 @@
  * The stepped loop below must stay observably identical to
  * adamcore_run_frame in machine.c -- same helpers, same ordering,
  * especially the VBlank-NMI-before-line-192-slice rule (see the comment on
- * machine_vblank_nmi). tests/machine/debug_step_test.c pins the
+ * machine_line_begin). tests/machine/debug_step_test.c pins the
  * equivalence cycle-for-cycle over thousands of boot frames.
  */
 
@@ -47,6 +47,7 @@ adamcore_run_status adamcore_debug_run(adamcore *c, uint32_t max_instructions,
         c->dbg_line = 0;
         c->dbg_line_target = c->frame_start_cycles + ADAM_LINE_TSTATES;
         c->dbg_in_frame = 1;
+        machine_line_begin(c, 0);
     }
 
     for (;;) {
@@ -68,8 +69,7 @@ adamcore_run_status adamcore_debug_run(adamcore *c, uint32_t max_instructions,
             c->dbg_line_target =
                 c->frame_start_cycles +
                 (uint64_t)(c->dbg_line + 1) * ADAM_LINE_TSTATES;
-            if (c->dbg_line == TMS_ACTIVE_H)
-                machine_vblank_nmi(c);
+            machine_line_begin(c, c->dbg_line);
         }
 
         pc = c->cpu.pc;
