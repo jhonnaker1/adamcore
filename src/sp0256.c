@@ -347,3 +347,8 @@ int sp0256_standby(const sp0256 *s)
 {
     return !s->fitted || (s->halted && s->command < 0);
 }
+
+int sp0256_full(const sp0256 *s)
+{
+    return s->fitted && s->command >= 0;
+}

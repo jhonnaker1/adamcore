@@ -148,6 +148,13 @@ Interoperability analysis of shipped firmware (not emulator source):
   resonances. General Instrument's internal design specification, which is on
   the web, is marked as not for circulation and was not read. No emulator's
   source was. The noise's generator and the output's level are guesses.
+- The ADAM Speech Synthesizer (ports $43-$45) comes from Eric Pearson's manual
+  for it and his test programs, printed there, and from the copper of the board's
+  published Gerber files, followed from pin to pin, with the expansion
+  connector's pins from Coleco's schematic of the game board: that $44's lowest
+  bit is the chip's LRQ and no other data line is driven, that all eight address
+  lines are decoded but not RD or WR, that six data lines reach the chip, and that
+  only $45 resets it.
 - The serial cards' chip and ports ($44, $4C, $54, $5C) come from TDOS's
   installation manual, which names the four as ports A to D, and from how TDOS
   starts and polls them: the read of the last port, two writes to the one
