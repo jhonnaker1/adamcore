@@ -29,6 +29,7 @@ function(adamcore_sources out_var)
     src/ay8910.c
     src/psg.c
     src/machine.c
+    src/media.c
     src/cart.c
     src/adamnet.c
     src/boip.c

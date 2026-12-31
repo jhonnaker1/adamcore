@@ -101,6 +101,9 @@ Author's own prior work (GPLv3, same author, reused by right):
   reference for the AdamNet "Bus over IP" (BoIP) wire protocol this core's
   `boip.c` implements the master side of, and for the TCP channel's
   connection/reconnection semantics
+- The same repository's ADAM disk images (`lib/media/disk/AdamDSK.cpp`) —
+  that a `.dsk` file's sectors are 5:1 interleaved, for `media.c`. That files of
+  256K named `.dsk` are data packs, in order, was seen in the files themselves
 - The author's "All About AdamNet" protocol reference — packet types,
   timings, and byte-exact transaction traces
 - fujinet-config sources (`src/adam`) — the guest-side expectations of the
