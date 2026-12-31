@@ -198,6 +198,9 @@ Interoperability analysis of shipped firmware (not emulator source):
   the standard has the last head's number, so its drives are laid out with a
   head more than it uses. No emulator's source was read. MAME's ADAM has this
   card too, and was only run: a drive prepared here works there.
+- That the drives take only the lower half of a block's number was seen by running
+  a small boot program with Coleco's own drive firmware in MAME, from a disk and
+  from a data pack, reading and writing. No emulator's source was read.
 
 Contributed from BMAdam (https://github.com/jhonnaker1/bmadam), and NOT
 clean-room -- recorded here so it can be judged, or dropped:

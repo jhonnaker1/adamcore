@@ -169,12 +169,13 @@ void adamcore_set_video_ops(adamcore *c, const adamcore_video_ops *ops, void *ud
  * the host's own images, for a host that has no FujiNet. A node the host
  * serves never goes over BoIP.
  *
- * Blocks are 1K. Each call names the node (4-8) and returns the drive's
- * status code: ADAMCORE_BLOCK_OK, or one of the errors below, which EOS reads
- * from the DCB's NODE_TYPE byte. status() returning ADAMCORE_BLOCK_NO_DRIVE
- * means the host has no drive at that node: it is left to BoIP, or answers
- * nothing, as an empty address does. Called on the emulation thread, inside
- * the frame.
+ * Blocks are 1K, numbered 0 to 65535: only the lower half of the DCB's number
+ * counts, as for Coleco's drives. Each call names the node (4-8) and returns
+ * the drive's status code: ADAMCORE_BLOCK_OK, or one of the errors below,
+ * which EOS reads from the DCB's NODE_TYPE byte. status() returning
+ * ADAMCORE_BLOCK_NO_DRIVE means the host has no drive at that node: it is left
+ * to BoIP, or answers nothing, as an empty address does. Called on the
+ * emulation thread, inside the frame.
  *
  * Node 8 can have a second data pack drive. Calls for it have `node` set to
  * its device number, ADAMCORE_BLOCK_TAPE2; a host with one data pack drive
