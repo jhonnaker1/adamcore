@@ -418,6 +418,12 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         }
         break;
     case 0x40:
+        if (p == 0x40) {
+            /* Read, its bit 0 is 1 when the printer can take a byte: always,
+             * which is also what a port with nothing there reads as. */
+            if (c->parallel) c->parallel(c->parallel_ud, &v, 1);
+            break;
+        }
         if ((p & 0xFC) == 0x48) {
             speech_run(c);
             eveclock_write(&c->clock, p & 3, v);
@@ -564,6 +570,12 @@ int adamcore_set_synthesizer(adamcore *c, int fitted, const void *rom, int size)
     c->synth_fitted = fitted != 0;
     speech_connect(c);
     return ok || !fitted || !rom;
+}
+
+void adamcore_set_parallel_printer(adamcore *c, adamcore_printer_fn fn, void *ud)
+{
+    c->parallel = c->cv ? NULL : fn;
+    c->parallel_ud = ud;
 }
 
 int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,

@@ -123,6 +123,11 @@ target_include_directories(speech_test PRIVATE src)
 target_link_libraries(speech_test adamcore)
 add_test(NAME speech COMMAND speech_test)
 
+add_executable(parallel_test tests/machine/parallel_test.c)
+target_include_directories(parallel_test PRIVATE src)
+target_link_libraries(parallel_test adamcore)
+add_test(NAME parallel COMMAND parallel_test)
+
 add_executable(serial_test tests/machine/serial_test.c)
 target_include_directories(serial_test PRIVATE src)
 target_link_libraries(serial_test adamcore)
