@@ -210,6 +210,15 @@ void adamcore_set_block_ops(adamcore *c, const adamcore_block_ops *ops,
 typedef void (*adamcore_printer_fn)(void *ud, const uint8_t *data, int n);
 void adamcore_set_printer(adamcore *c, adamcore_printer_fn fn, void *ud);
 
+/* ---- the parallel printer card ----------------------------------------------
+ * The cards that connect an ordinary printer to the ADAM (Orphanware's, Micro
+ * Innovations'), on port $40. fn gets each byte the ADAM sends, one a call (n is
+ * 1), as it comes: they are for whatever printer the program was set up for,
+ * mostly an Epson. The printer is never busy. Called on the emulation thread,
+ * inside the frame. It is apart from the ADAM's own printer, above, and both can
+ * be there. fn = NULL takes the card out; a ColecoVision has none. */
+void adamcore_set_parallel_printer(adamcore *c, adamcore_printer_fn fn, void *ud);
+
 /* ---- the clock card ---------------------------------------------------------
  * The clock of Eve Electronics' SS-CC speech and clock card (ports $48-$4B),
  * which TDOS and other ADAM programs read and set. Times are local time, in

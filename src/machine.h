@@ -29,6 +29,8 @@ struct adamcore {
     psg snd;
     adamnet an;
     eveclock clock; /* ports $48-$4B */
+    adamcore_printer_fn parallel; /* the parallel printer card: port $40 */
+    void *parallel_ud;
     uint8_t synth_fitted;
     sp0256 synth; /* the ADAM Speech Synthesizer: ports $43-$45 */
     ide hd; /* ports $01-$07 and $58-$5B */

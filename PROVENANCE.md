@@ -185,6 +185,11 @@ Interoperability analysis of shipped firmware (not emulator source):
   speeds the manual gives (2400 and 19200 baud). The registers are as in
   Signetics' data sheet for the 2651. That carrier and data set ready read as
   1 is a choice.
+- The parallel printer cards' port ($40) comes from Micro Innovations' "Detailed
+  Coleco ADAM Computer I/O Address Map", revision 3.2, and from the printer
+  routines of some twenty programs for the ADAM (SmartBASIC 1.2, TDOS, ADAMCALC,
+  PowerPAINT, Orphanware's Fastpatch and others), which all do the same: wait
+  until bit 0 of a read is 1, then write the byte. No emulator's source was read.
 - Micro Innovations' IDE hard drive card (ports $01-$07, $58-$5B) comes from
   disassembling AJM Software's hard disk system for it, versions 3.9 and 5.0:
   the registers' order, the data's two halves and which one moves the word, the
