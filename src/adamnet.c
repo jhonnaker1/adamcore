@@ -207,10 +207,10 @@ static void block_dispatch(adamnet *an, uint16_t d, uint8_t cmd, uint8_t dev)
 {
     uint8_t *m = ram(an);
     uint8_t buf[ADAMCORE_BLOCK_SIZE];
+    /* Coleco's drives take only the number's lower half. Programs may leave
+     * anything in the upper one (+7, +8): PowerPAINT does. */
     uint32_t blk = (uint32_t)m[(uint16_t)(d + 5)] |
-                   ((uint32_t)m[(uint16_t)(d + 6)] << 8) |
-                   ((uint32_t)m[(uint16_t)(d + 7)] << 16) |
-                   ((uint32_t)m[(uint16_t)(d + 8)] << 24);
+                   ((uint32_t)m[(uint16_t)(d + 6)] << 8);
     uint16_t addr = (uint16_t)(m[(uint16_t)(d + 1)] | (m[(uint16_t)(d + 2)] << 8));
     uint16_t len, i;
     uint8_t node = dev;

@@ -189,6 +189,17 @@ int main(void)
     check("  the block is written",
           writes == 1 && image[3][0] == 0xFF && image[3][1023] == 0x00);
 
+    /* Coleco's drives take only the lower half of the block's number. */
+    post_dcb(4, 4, 0x4000, 1024, 0xBEBE0001);
+    run_dcb();
+    post_dcb(4, 4, 0x4000, 1024, 0xBEBE0001);
+    st = run_dcb();
+    check("READ with something in the number's upper half",
+          st == 0x80 && !memcmp(&m[0x4000], image[1], 1024));
+    post_dcb(4, 3, 0x4400, 1024, 0xBEBE0003);
+    st = run_dcb();
+    check("  WRITE too", st == 0x80 && writes == 2);
+
     /* A DMA that runs past 0xFFFF wraps to 0x0000, as boip.c's does. */
     post_dcb(4, 4, 0xFF00, 1024, 1);
     run_dcb();
