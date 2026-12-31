@@ -133,6 +133,11 @@ target_include_directories(serial_test PRIVATE src)
 target_link_libraries(serial_test adamcore)
 add_test(NAME serial COMMAND serial_test)
 
+add_executable(modem_test tests/machine/modem_test.c)
+target_include_directories(modem_test PRIVATE src)
+target_link_libraries(modem_test adamcore)
+add_test(NAME modem COMMAND modem_test)
+
 add_executable(video_test tests/machine/video_test.c)
 target_include_directories(video_test PRIVATE src)
 target_link_libraries(video_test adamcore)

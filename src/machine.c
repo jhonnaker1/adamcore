@@ -295,10 +295,10 @@ static uint8_t ay_read_reg_mirror(const adamcore *c)
  * peaks, and at a level that leaves those whole it is some 20 dB below music and
  * hard to hear. So it is louder, and the peaks are rounded off: above KNEE they
  * come closer and closer to TOP. The real cards' level isn't known. */
-static int16_t speech_level(int v)
+static int16_t speech_level(const adamcore *c, int v)
 {
     enum { GAIN = 24, KNEE = 10000, TOP = 22000 };
-    int a = (v < 0 ? -v : v) * GAIN;
+    int a = (v < 0 ? -v : v) * GAIN * c->speech_volume / 100;
     if (a > KNEE)
         a = KNEE + (int)((int64_t)(TOP - KNEE) * (a - KNEE) / (a - KNEE + TOP - KNEE));
     return (int16_t)(v < 0 ? -a : a);
@@ -312,8 +312,8 @@ static void speech_run(adamcore *c)
         return;
     to = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
     while (c->snd.speech_pos < to)
-        psg_speech(&c->snd, speech_level(sp0256_sample(&c->clock.speech) +
-                                         sp0256_sample(&c->synth)));
+        psg_speech(&c->snd, speech_level(c, sp0256_sample(&c->clock.speech) +
+                                            sp0256_sample(&c->synth)));
 }
 
 /* The speech chips may have come or gone. */
@@ -385,6 +385,8 @@ static uint8_t io_read(void *ud, uint16_t port)
             /* only the lowest data line is driven */
             return p == 0x44 ? (uint8_t)(0xFE | sp0256_full(&c->synth)) : 0xFF;
         }
+        if ((p & 0xFE) == 0x5E && c->modem.ops.send)
+            return adamlink_read(&c->modem, p & 1, c->cpu.cycles, ADAM_CPU_CLOCK);
         if (serial_at(c, p))
             return usart2651_read(serial_at(c, p), p & 3, c->cpu.cycles, ADAM_CPU_CLOCK);
         return 0xFF;
@@ -447,6 +449,10 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         }
         if (synth_port(c, p)) {
             synth_strobe(c, p, v);
+            break;
+        }
+        if ((p & 0xFE) == 0x5E && c->modem.ops.send) {
+            adamlink_write(&c->modem, p & 1, v, c->cpu.cycles, ADAM_CPU_CLOCK);
             break;
         }
         if (serial_at(c, p)) {
@@ -526,6 +532,7 @@ static void machine_reset(adamcore *c, int mode)
     sp0256_reset(&c->clock.speech);
     for (i = 0; i < 4; i++)
         usart2651_reset(&c->serial[i]);
+    adamlink_reset(&c->modem, c->cpu.cycles);
     ide_reset(&c->hd);
     c->net_ctrl = 0;
     c->joy_mode = 1;
@@ -618,6 +625,34 @@ int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
     return 1;
 }
 
+int adamcore_set_modem(adamcore *c, const adamcore_modem_ops *ops, int bps, void *ud)
+{
+    if (c->cv || bps < 0 || (ops && (!ops->dial || !ops->hang_up || !ops->carrier ||
+                                     !ops->send || !ops->receive)))
+        return 0;
+    adamlink_reset(&c->modem, c->cpu.cycles); /* the old one's call ends */
+    memset(&c->modem, 0, sizeof c->modem);
+    if (ops) {
+        c->modem.ops = *ops;
+        c->modem.ud = ud;
+    }
+    c->modem.bps = bps ? bps : 300;
+    adamlink_reset(&c->modem, c->cpu.cycles);
+    return 1;
+}
+
+void adamcore_set_modem_speed(adamcore *c, int bps)
+{
+    if (bps > 0)
+        c->modem.bps = bps;
+}
+
+void adamcore_set_speech_volume(adamcore *c, int percent)
+{
+    speech_run(c);
+    c->speech_volume = percent < 0 ? 0 : percent > 400 ? 400 : percent;
+}
+
 int adamcore_set_hard_drive(adamcore *c, int unit, const adamcore_hard_drive_ops *ops,
                             uint32_t sectors, void *ud)
 {
@@ -659,6 +694,7 @@ adamcore *adamcore_create(const adamcore_config *cfg)
     adamcore *c = calloc(1, sizeof(*c));
     if (!c) return NULL;
     c->cfg = *cfg;
+    c->speech_volume = 100;
 
     if (get_rom(cfg->os7_rom_data, cfg->os7_rom_path, c->os7,
                 sizeof(c->os7)) != 0)
@@ -793,6 +829,7 @@ int machine_frame_tail(adamcore *c)
 
     c->frame_count++;
     spin_frame(c);
+    adamlink_run(&c->modem, c->cpu.cycles, ADAM_CPU_CLOCK);
     speech_run(c);
     psg_publish(&c->snd, c->cpu.cycles);
 

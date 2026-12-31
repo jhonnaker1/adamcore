@@ -40,7 +40,8 @@ function(adamcore_sources out_var)
     src/h19.c
     src/ide.c
     src/sp0256.c
-    src/usart2651.c)
+    src/usart2651.c
+    src/adamlink.c)
 
   # The socket helpers behind net.h: POSIX everywhere, Winsock on Windows.
   if(WIN32)

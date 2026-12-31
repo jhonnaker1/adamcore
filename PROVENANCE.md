@@ -185,6 +185,14 @@ Interoperability analysis of shipped firmware (not emulator source):
   speeds the manual gives (2400 and 19200 baud). The registers are as in
   Signetics' data sheet for the 2651. That carrier and data set ready read as
   1 is a choice.
+- Coleco's ADAMLink modem (`adamlink.c`; ports $5E and $5F) comes from Micro
+  Innovations' I/O address map, for the ports, and from the modem routines of
+  ADAMLink II, MADAM7, Kermit-80 and Modem Chess, disassembled: what they write
+  after a reset, how they poll, and that the hook, and the pulses of a number they
+  dial (60 ms and 40 ms), are bit 1 of the command. All that is an Intel 8251's; its
+  registers are as in Intel's data sheet. The speed, 300 baud with the clock divided
+  by 64, is the modem's. What RTS does, which they turn off for a moment, isn't
+  known, and the line's other times are choices. No emulator's source was read.
 - The parallel printer cards' port ($40) comes from Micro Innovations' "Detailed
   Coleco ADAM Computer I/O Address Map", revision 3.2, and from the printer
   routines of some twenty programs for the ADAM (SmartBASIC 1.2, TDOS, ADAMCALC,
