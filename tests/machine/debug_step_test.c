@@ -5,7 +5,7 @@
  * frames, the other runs the instruction-stepped debug loop to each frame
  * boundary. After every frame the CPU registers, cycle counter, and
  * framebuffer must match bit-for-bit -- this is what protects the VBlank
- * NMI-before-line-192 ordering (see machine_vblank_nmi) from regressing in
+ * NMI-before-line-192 ordering (see machine_line_begin) from regressing in
  * either loop. Also exercises breakpoints, single-stepping, the exec hook,
  * and the run_frame guard that finishes a debugger-abandoned frame.
  *

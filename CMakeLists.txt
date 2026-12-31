@@ -128,6 +128,11 @@ target_include_directories(serial_test PRIVATE src)
 target_link_libraries(serial_test adamcore)
 add_test(NAME serial COMMAND serial_test)
 
+add_executable(video_test tests/machine/video_test.c)
+target_include_directories(video_test PRIVATE src)
+target_link_libraries(video_test adamcore)
+add_test(NAME video COMMAND video_test)
+
 add_executable(h19_test tests/machine/h19_test.c)
 target_include_directories(h19_test PRIVATE src)
 target_link_libraries(h19_test adamcore)
