@@ -27,6 +27,7 @@ function(adamcore_sources out_var)
     src/tms9928a.c
     src/sn76489.c
     src/ay8910.c
+    src/blank.c
     src/psg.c
     src/machine.c
     src/media.c

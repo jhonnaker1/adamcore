@@ -79,6 +79,10 @@ target_include_directories(printer_test PRIVATE src)
 target_link_libraries(printer_test adamcore)
 add_test(NAME printer COMMAND printer_test)
 
+add_executable(blank_test tests/adamnet/blank_test.c)
+target_link_libraries(blank_test adamcore)
+add_test(NAME blank COMMAND blank_test)
+
 add_executable(m1_wait_test tests/z80/m1_wait_test.c)
 target_include_directories(m1_wait_test PRIVATE src)
 target_link_libraries(m1_wait_test adamcore)
