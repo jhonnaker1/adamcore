@@ -279,6 +279,34 @@ typedef struct {
 int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
                         void *ud);
 
+/* ---- the modem --------------------------------------------------------------
+ * Coleco's ADAMLink modem, on ports $5E and $5F: ADAMLink II, MADAM7, Kermit-80
+ * and others dial and call with it. The host is the telephone line.
+ *
+ * dial() gets the number a program has dialled, its digits only, when no more
+ * have come for 2.5 s; if more do come after that it is called again, with all of
+ * them. hang_up() ends the call, or the attempt, and comes for every dial() (one
+ * for several). carrier() is whether the far end is there: it can take as long as
+ * it likes. send() gets each byte for it, receive() gives the next one from it, or
+ * -1 when there is none, and is only asked when the ADAM can take it. All five are
+ * needed. Called on the emulation thread, inside the frame.
+ *
+ * bps is the modem's speed. It was 300, which 0 is too; programs work with more,
+ * as they wait for the modem and not for the time. ops = NULL takes the modem
+ * out. It is where a serial port at $5C has its last two registers, and goes
+ * before that. Returns 0 in a ColecoVision, or without one of the calls. */
+#define ADAMCORE_MODEM_DIGITS 32
+typedef struct {
+    void (*dial)(void *ud, const char *number);
+    void (*hang_up)(void *ud);
+    int  (*carrier)(void *ud);
+    void (*send)(void *ud, uint8_t byte);
+    int  (*receive)(void *ud);
+} adamcore_modem_ops;
+int adamcore_set_modem(adamcore *c, const adamcore_modem_ops *ops, int bps, void *ud);
+/* Another speed, also during a call. */
+void adamcore_set_modem_speed(adamcore *c, int bps);
+
 /* ---- hard drives --------------------------------------------------------------
  * Micro Innovations' IDE card (ports $01-$07 and $58-$5B) with one or two hard
  * drives, unit 0 and 1. The ADAM has no program for one in its ROMs: it starts

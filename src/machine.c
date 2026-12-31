@@ -385,6 +385,8 @@ static uint8_t io_read(void *ud, uint16_t port)
             /* only the lowest data line is driven */
             return p == 0x44 ? (uint8_t)(0xFE | sp0256_full(&c->synth)) : 0xFF;
         }
+        if ((p & 0xFE) == 0x5E && c->modem.ops.send)
+            return adamlink_read(&c->modem, p & 1, c->cpu.cycles, ADAM_CPU_CLOCK);
         if (serial_at(c, p))
             return usart2651_read(serial_at(c, p), p & 3, c->cpu.cycles, ADAM_CPU_CLOCK);
         return 0xFF;
@@ -447,6 +449,10 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         }
         if (synth_port(c, p)) {
             synth_strobe(c, p, v);
+            break;
+        }
+        if ((p & 0xFE) == 0x5E && c->modem.ops.send) {
+            adamlink_write(&c->modem, p & 1, v, c->cpu.cycles, ADAM_CPU_CLOCK);
             break;
         }
         if (serial_at(c, p)) {
@@ -526,6 +532,7 @@ static void machine_reset(adamcore *c, int mode)
     sp0256_reset(&c->clock.speech);
     for (i = 0; i < 4; i++)
         usart2651_reset(&c->serial[i]);
+    adamlink_reset(&c->modem, c->cpu.cycles);
     ide_reset(&c->hd);
     c->net_ctrl = 0;
     c->joy_mode = 1;
@@ -616,6 +623,28 @@ int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
     }
     usart2651_reset(u);
     return 1;
+}
+
+int adamcore_set_modem(adamcore *c, const adamcore_modem_ops *ops, int bps, void *ud)
+{
+    if (c->cv || bps < 0 || (ops && (!ops->dial || !ops->hang_up || !ops->carrier ||
+                                     !ops->send || !ops->receive)))
+        return 0;
+    adamlink_reset(&c->modem, c->cpu.cycles); /* the old one's call ends */
+    memset(&c->modem, 0, sizeof c->modem);
+    if (ops) {
+        c->modem.ops = *ops;
+        c->modem.ud = ud;
+    }
+    c->modem.bps = bps ? bps : 300;
+    adamlink_reset(&c->modem, c->cpu.cycles);
+    return 1;
+}
+
+void adamcore_set_modem_speed(adamcore *c, int bps)
+{
+    if (bps > 0)
+        c->modem.bps = bps;
 }
 
 void adamcore_set_speech_volume(adamcore *c, int percent)
@@ -800,6 +829,7 @@ int machine_frame_tail(adamcore *c)
 
     c->frame_count++;
     spin_frame(c);
+    adamlink_run(&c->modem, c->cpu.cycles, ADAM_CPU_CLOCK);
     speech_run(c);
     psg_publish(&c->snd, c->cpu.cycles);
 
