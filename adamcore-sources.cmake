@@ -37,6 +37,7 @@ function(adamcore_sources out_var)
     src/palette.c
     src/debug.c
     src/eveclock.c
+    src/h19.c
     src/ide.c
     src/sp0256.c
     src/usart2651.c)
