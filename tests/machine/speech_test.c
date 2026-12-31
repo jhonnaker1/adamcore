@@ -204,6 +204,15 @@ static void card(void)
     check("busy", !(IN(0x4A) & 1));
     n = loudest(c);
     check("ready again, with the sound still on", (IN(0x4A) & 1) && n > before + 500);
+    adamcore_set_speech_volume(c, 25);
+    loudest(c);
+    check("quieter at a quarter of the volume", loudest(c) < n * 2 / 3);
+    adamcore_set_speech_volume(c, 0);
+    loudest(c);
+    check("silent at none", loudest(c) <= before);
+    adamcore_set_speech_volume(c, 100);
+    loudest(c);
+    check("and back", loudest(c) > n * 2 / 3);
     OUT(0x48, 0);
     OUT(0x49, 0x80);
     OUT(0x49, 0x00);

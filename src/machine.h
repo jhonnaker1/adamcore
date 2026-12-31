@@ -35,6 +35,7 @@ struct adamcore {
     sp0256 synth; /* the ADAM Speech Synthesizer: ports $43-$45 */
     ide hd; /* ports $01-$07 and $58-$5B */
     usart2651 serial[4]; /* ports $44-$47, $4C-$4F, $54-$57 and $5C-$5F */
+    int speech_volume; /* per cent */
 
     adamcore_config cfg;
 

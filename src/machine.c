@@ -295,10 +295,10 @@ static uint8_t ay_read_reg_mirror(const adamcore *c)
  * peaks, and at a level that leaves those whole it is some 20 dB below music and
  * hard to hear. So it is louder, and the peaks are rounded off: above KNEE they
  * come closer and closer to TOP. The real cards' level isn't known. */
-static int16_t speech_level(int v)
+static int16_t speech_level(const adamcore *c, int v)
 {
     enum { GAIN = 24, KNEE = 10000, TOP = 22000 };
-    int a = (v < 0 ? -v : v) * GAIN;
+    int a = (v < 0 ? -v : v) * GAIN * c->speech_volume / 100;
     if (a > KNEE)
         a = KNEE + (int)((int64_t)(TOP - KNEE) * (a - KNEE) / (a - KNEE + TOP - KNEE));
     return (int16_t)(v < 0 ? -a : a);
@@ -312,8 +312,8 @@ static void speech_run(adamcore *c)
         return;
     to = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
     while (c->snd.speech_pos < to)
-        psg_speech(&c->snd, speech_level(sp0256_sample(&c->clock.speech) +
-                                         sp0256_sample(&c->synth)));
+        psg_speech(&c->snd, speech_level(c, sp0256_sample(&c->clock.speech) +
+                                            sp0256_sample(&c->synth)));
 }
 
 /* The speech chips may have come or gone. */
@@ -618,6 +618,12 @@ int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,
     return 1;
 }
 
+void adamcore_set_speech_volume(adamcore *c, int percent)
+{
+    speech_run(c);
+    c->speech_volume = percent < 0 ? 0 : percent > 400 ? 400 : percent;
+}
+
 int adamcore_set_hard_drive(adamcore *c, int unit, const adamcore_hard_drive_ops *ops,
                             uint32_t sectors, void *ud)
 {
@@ -659,6 +665,7 @@ adamcore *adamcore_create(const adamcore_config *cfg)
     adamcore *c = calloc(1, sizeof(*c));
     if (!c) return NULL;
     c->cfg = *cfg;
+    c->speech_volume = 100;
 
     if (get_rom(cfg->os7_rom_data, cfg->os7_rom_path, c->os7,
                 sizeof(c->os7)) != 0)

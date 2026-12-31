@@ -257,6 +257,10 @@ int adamcore_set_speech_rom(adamcore *c, const void *data, int size);
  * themselves. */
 int adamcore_set_synthesizer(adamcore *c, int fitted, const void *rom, int size);
 
+/* How loud both cards' speech is beside the sound chips, in per cent: 0 to 400, 100
+ * from the start. What would be too loud is rounded off. */
+void adamcore_set_speech_volume(adamcore *c, int percent);
+
 /* ---- serial ports -----------------------------------------------------------
  * The serial cards made for the ADAM: a Signetics 2651 on four ports, starting
  * at $44 (Orphanware's port A, Eve's SP-1), $54 (port B, and its 80-column
