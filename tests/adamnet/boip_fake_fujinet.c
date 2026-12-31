@@ -42,6 +42,7 @@
 
 static adamcore *C;
 static int peer_fd = -1;
+static volatile int finished; /* the master is hanging up: not a failure */
 static uint8_t disk[4][1024]; /* 4 canned blocks */
 static int corrupt_next_data; /* force one bad checksum */
 static int stall_receive_ms;  /* silent-seek simulation */
@@ -80,7 +81,11 @@ static void peer_read(uint8_t *p, int n)
 {
     while (n > 0) {
         ssize_t r = recv(peer_fd, p, (size_t)n, 0);
-        if (r <= 0) { perror("peer recv"); exit(2); }
+        if (r <= 0) {
+            if (finished) pthread_exit(NULL);
+            perror("peer recv");
+            exit(2);
+        }
         p += r;
         n -= (int)r;
     }
@@ -607,6 +612,7 @@ int main(void)
           memcmp(&m[0x4000], disk[3], 1024) == 0);
 
     printf("boip_fake_fujinet: %s\n", failures ? "FAILURES" : "all ok");
+    finished = 1;
     adamcore_destroy(C);
     return failures ? 1 : 0;
 }
