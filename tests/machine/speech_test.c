@@ -1,5 +1,6 @@
 /*
- * speech_test: the speech chip of the Eve SS-CC card, ports $48-$4B.
+ * speech_test: the speech chip of the Eve SS-CC card, ports $48-$4B, and of the
+ * ADAM Speech Synthesizer, ports $43-$45.
  *
  * The chip's own ROM is copyrighted, so it is given a program written here.
  * Needs no ROMs and never skips.
@@ -219,11 +220,81 @@ static void card(void)
     adamcore_destroy(c);
 }
 
+/* The other card, on a machine of its own. */
+static void synthesizer(int cv)
+{
+    static const adamcore_clock_ops ops = { get, NULL };
+    adamcore_config cfg;
+    adamcore *c;
+    int before, n;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.os7_rom_data = os7;
+    if (cv)
+        cfg.start_machine = ADAMCORE_MACHINE_CV;
+    else {
+        cfg.eos_rom_data = eos;
+        cfg.wp_rom_data = wp;
+    }
+    c = adamcore_create(&cfg);
+    if (!c) {
+        check("a machine", 0);
+        return;
+    }
+    printf("The synthesizer, %s:\n", cv ? "ColecoVision" : "ADAM");
+    check("not there, no ports", IN(0x44) == 0xFF);
+    check("fitted without a ROM", adamcore_set_synthesizer(c, 1, NULL, 0));
+    OUT(0x43, 1);
+    check("ready, and nothing on the other lines", IN(0x44) == 0xFE);
+    check("no ROM of its is refused, and leaves it ready",
+          !adamcore_set_synthesizer(c, 1, os7, 2048) && IN(0x44) == 0xFE);
+    check("takes the ROM", adamcore_set_synthesizer(c, 1, rom, 2048));
+    before = loudest(c);
+    OUT(0x45, 0);
+    check("ready", !(IN(0x44) & 1));
+    OUT(0x43, 0xC1); /* two bits aren't connected */
+    check("full", IN(0x44) & 1);
+    n = loudest(c);
+    check("ready again, with the sound still on", !(IN(0x44) & 1) && n > before + 500);
+    OUT(0x42, 0);
+    OUT(0x46, 0);
+    check("the ports beside it aren't its", loudest(c) > before + 500);
+    adamcore_request_reset(c, 0);
+    check("nor is the machine's reset", loudest(c) > before + 500);
+    OUT(0x45, 0);
+    loudest(c);
+    check("its own reset silences it", loudest(c) <= before);
+    OUT(0x43, 0);
+    while (IN(0x44) & 1) adamcore_run_frame(c);
+    OUT(0x43, 0);
+    check("speaking, it takes one more", IN(0x44) & 1);
+    OUT(0x43, 1);
+    loudest(c);
+    IN(0x45);
+    loudest(c);
+    check("a read resets it too", loudest(c) <= before);
+    if (!cv) {
+        adamcore_set_clock(c, &ops, NULL);
+        adamcore_set_speech_rom(c, rom, 2048);
+        OUT(0x43, 1);
+        loudest(c);
+        check("beside the clock card: each its own chip",
+              !(IN(0x44) & 1) && c->synth.pitch && !c->clock.speech.pitch);
+        adamcore_set_clock(c, NULL, NULL);
+        check("which can go", loudest(c) > before + 500);
+    }
+    adamcore_set_synthesizer(c, 0, NULL, 0);
+    loudest(c);
+    check("taken out", IN(0x44) == 0xFF && loudest(c) <= before);
+    adamcore_destroy(c);
+}
+
 int main(void)
 {
     program();
     chip();
     card();
+    synthesizer(0);
+    synthesizer(1);
     printf(failures ? "%d FAILED\n" : "all ok\n", failures);
     return failures != 0;
 }

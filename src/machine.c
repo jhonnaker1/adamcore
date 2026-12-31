@@ -291,7 +291,20 @@ static uint8_t ay_read_reg_mirror(const adamcore *c)
     return ay_read_reg(&view, c->ay_addr);
 }
 
-/* The speech chip, up to now. */
+/* How loud speech is beside the sound chips. Its samples are small but for short
+ * peaks, and at a level that leaves those whole it is some 20 dB below music and
+ * hard to hear. So it is louder, and the peaks are rounded off: above KNEE they
+ * come closer and closer to TOP. The real cards' level isn't known. */
+static int16_t speech_level(int v)
+{
+    enum { GAIN = 24, KNEE = 10000, TOP = 22000 };
+    int a = (v < 0 ? -v : v) * GAIN;
+    if (a > KNEE)
+        a = KNEE + (int)((int64_t)(TOP - KNEE) * (a - KNEE) / (a - KNEE + TOP - KNEE));
+    return (int16_t)(v < 0 ? -a : a);
+}
+
+/* The speech chips, up to now. */
 static void speech_run(adamcore *c)
 {
     uint64_t to;
@@ -299,7 +312,36 @@ static void speech_run(adamcore *c)
         return;
     to = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
     while (c->snd.speech_pos < to)
-        psg_speech(&c->snd, (int16_t)(sp0256_sample(&c->clock.speech) * 4));
+        psg_speech(&c->snd, speech_level(sp0256_sample(&c->clock.speech) +
+                                         sp0256_sample(&c->synth)));
+}
+
+/* The speech chips may have come or gone. */
+static void speech_connect(adamcore *c)
+{
+    if (!c->clock.speech.fitted && !c->synth.fitted)
+        c->snd.speech_rate = 0;
+    else if (!c->snd.speech_rate) {
+        c->snd.speech_pos = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
+        c->snd.speech_rate = SP0256_RATE;
+    }
+}
+
+/* The ADAM Speech Synthesizer's ports, $43-$45. Its board decodes the address
+ * but neither RD nor WR, so a read does what a write does: v is what is on the
+ * bus. */
+static int synth_port(const adamcore *c, uint8_t p)
+{
+    return c->synth_fitted && p >= 0x43 && p <= 0x45;
+}
+
+static void synth_strobe(adamcore *c, uint8_t p, uint8_t v)
+{
+    speech_run(c);
+    if (p == 0x43)
+        sp0256_load(&c->synth, v & 0x3F);
+    else if (p == 0x45)
+        sp0256_reset(&c->synth);
 }
 
 /* The serial port at port p of $40-$5F, or NULL. */
@@ -326,6 +368,11 @@ static uint8_t io_read(void *ud, uint16_t port)
         if ((p & 0xFC) == 0x48) {
             speech_run(c);
             return eveclock_read(&c->clock, p & 3);
+        }
+        if (synth_port(c, p)) {
+            synth_strobe(c, p, 0xFF);
+            /* only the lowest data line is driven */
+            return p == 0x44 ? (uint8_t)(0xFE | sp0256_full(&c->synth)) : 0xFF;
         }
         if (serial_at(c, p))
             return usart2651_read(serial_at(c, p), p & 3, c->cpu.cycles, ADAM_CPU_CLOCK);
@@ -374,6 +421,10 @@ static void io_write(void *ud, uint16_t port, uint8_t v)
         if ((p & 0xFC) == 0x48) {
             speech_run(c);
             eveclock_write(&c->clock, p & 3, v);
+            break;
+        }
+        if (synth_port(c, p)) {
+            synth_strobe(c, p, v);
             break;
         }
         if (serial_at(c, p)) {
@@ -486,23 +537,33 @@ static void machine_reset(adamcore *c, int mode)
 
 void adamcore_set_clock(adamcore *c, const adamcore_clock_ops *ops, void *ud)
 {
+    speech_run(c);
     memset(&c->clock, 0, sizeof c->clock);
-    c->snd.speech_rate = 0;
     if (ops && !c->cv) {
         c->clock.ops = *ops;
         c->clock.ud = ud;
     }
     eveclock_reset(&c->clock);
+    speech_connect(c);
 }
 
 int adamcore_set_speech_rom(adamcore *c, const void *data, int size)
 {
-    c->snd.speech_rate = 0;
-    if (!sp0256_set_rom(&c->clock.speech, data, size) || !c->clock.ops.get)
-        return 0;
-    c->snd.speech_pos = c->cpu.cycles * SP0256_RATE / ADAM_CPU_CLOCK;
-    c->snd.speech_rate = SP0256_RATE;
-    return 1;
+    int ok;
+    speech_run(c);
+    ok = c->clock.ops.get && sp0256_set_rom(&c->clock.speech, data, size);
+    speech_connect(c);
+    return ok;
+}
+
+int adamcore_set_synthesizer(adamcore *c, int fitted, const void *rom, int size)
+{
+    int ok;
+    speech_run(c);
+    ok = sp0256_set_rom(&c->synth, fitted ? rom : NULL, size);
+    c->synth_fitted = fitted != 0;
+    speech_connect(c);
+    return ok || !fitted || !rom;
 }
 
 int adamcore_set_serial(adamcore *c, int port, const adamcore_serial_ops *ops,

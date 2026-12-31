@@ -4,9 +4,10 @@
  * Contributed from BMAdam (https://github.com/jhonnaker1/bmadam).
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The speech half of Eve Electronics' SS-CC card, with the AL2 ROM: 59 sounds
- * of English and five pauses. Chip model only: machine.c runs it and psg.c
- * mixes it. How it is known is in PROVENANCE.md.
+ * The speech half of Eve Electronics' SS-CC card, and all of the ADAM Speech
+ * Synthesizer, with the AL2 ROM: 59 sounds of English and five pauses. Chip
+ * model only: machine.c runs it and psg.c mixes it. How it is known is in
+ * PROVENANCE.md.
  */
 
 #ifndef ADAMCORE_SP0256_H
@@ -53,6 +54,9 @@ void sp0256_load(sp0256 *s, uint8_t address);
 
 /* SBY: it has finished, and nothing waits. */
 int sp0256_standby(const sp0256 *s);
+
+/* LRQ: a sound waits, and there is no room for another. */
+int sp0256_full(const sp0256 *s);
 
 /* The next sample, within +-SP0256_PEAK. The chip's converter has only 7 bits;
  * which of the filter's it takes isn't documented, so all are here. */

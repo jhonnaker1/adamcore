@@ -205,6 +205,18 @@ void adamcore_set_clock(adamcore *c, const adamcore_clock_ops *ops, void *ud);
  * it is no such ROM; the card then stays silent. */
 int adamcore_set_speech_rom(adamcore *c, const void *data, int size);
 
+/* ---- the speech synthesizer --------------------------------------------------
+ * The ADAM Speech Synthesizer, designed by Eric Pearson and sold by Lundy
+ * Electronics: the clock card's speech chip on ports $43-$45, which programs
+ * changed for it use. It fits an ADAM and a ColecoVision, and can be there beside
+ * the clock card, but takes the place of a serial port at $44.
+ *
+ * fitted = 0 takes it out. rom is the SP0256-AL2's, as above; with NULL the
+ * synthesizer is always ready, and silent. 0 if rom is no such ROM; it is then
+ * fitted, and silent. A reset of the machine doesn't reach it: programs reset it
+ * themselves. */
+int adamcore_set_synthesizer(adamcore *c, int fitted, const void *rom, int size);
+
 /* ---- serial ports -----------------------------------------------------------
  * The serial cards made for the ADAM: a Signetics 2651 on four ports, starting
  * at $44 (Orphanware's port A, Eve's SP-1), $54 (port B, and its 80-column
